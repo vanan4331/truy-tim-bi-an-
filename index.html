@@ -2,27 +2,30 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Truy Tìm Pha Lê - Hành Trình Bốn Vùng Đất</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Truy Tìm Bí Ẩn - Hành Trình Bốn Vùng Đất</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             user-select: none;
+            -webkit-user-select: none;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        body {
+        html, body {
             overflow: hidden;
             background: #090d16;
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
             display: flex;
             justify-content: center;
             align-items: center;
+            touch-action: manipulation;
         }
 
-        /* Khung game tỷ lệ chuẩn 16:9 gọn gàng như game mobile/arcade */
+        /* Khung game tỷ lệ chuẩn 16:9 trên máy tính / màn hình ngang */
         #game-wrapper {
             position: relative;
             width: min(96vw, 170vh, 1060px);
@@ -31,6 +34,34 @@
             overflow: hidden;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(56, 189, 248, 0.35);
             background: #0f172a;
+        }
+
+        /* Tự động xoay ngang 90 độ khi mở trên điện thoại (kể cả trong Messenger/Zalo) */
+        @media (max-width: 900px) and (orientation: portrait) {
+            #game-wrapper {
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                width: 100vh;
+                width: 100dvh;
+                height: 100vw;
+                aspect-ratio: auto;
+                border-radius: 0;
+                box-shadow: none;
+                transform: translate(-50%, -50%) rotate(90deg);
+                transform-origin: center center;
+            }
+        }
+
+        @media (max-width: 900px) and (orientation: landscape) {
+            #game-wrapper {
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
+                aspect-ratio: auto;
+                border-radius: 0;
+                box-shadow: none;
+            }
         }
 
         canvas {
@@ -42,20 +73,20 @@
         /* Thanh HUD nằm gọn trong khung game */
         #hud {
             position: absolute;
-            top: 12px;
-            left: 14px;
-            right: 14px;
+            top: 10px;
+            left: 12px;
+            right: 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             pointer-events: none;
             z-index: 10;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 6px;
         }
         .hud-group {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
             flex-wrap: wrap;
         }
@@ -64,21 +95,21 @@
             backdrop-filter: blur(6px);
             border: 1px solid rgba(255, 255, 255, 0.18);
             color: #f8fafc;
-            padding: 6px 12px;
+            padding: 5px 10px;
             border-radius: 10px;
             font-weight: 700;
-            font-size: 13.5px;
+            font-size: 13px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
         }
-        .badge.sound-btn {
+        .badge.action-btn {
             pointer-events: auto;
             cursor: pointer;
             transition: transform 0.12s, background 0.15s;
         }
-        .badge.sound-btn:hover {
+        .badge.action-btn:hover {
             background: rgba(30, 41, 59, 0.95);
             transform: scale(1.04);
         }
@@ -87,7 +118,7 @@
         .badge span.highlight-orange { color: #fb923c; }
         .badge span.highlight-green { color: #4ade80; }
         .progress-wrap {
-            width: 86px;
+            width: 76px;
             height: 7px;
             background: rgba(255, 255, 255, 0.16);
             border-radius: 999px;
@@ -112,7 +143,7 @@
             align-items: center;
             z-index: 20;
             color: #fff;
-            padding: 16px;
+            padding: 12px;
         }
         #overlay.hidden {
             display: none;
@@ -120,9 +151,9 @@
         .start-box {
             background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
             border: 2px solid rgba(56, 189, 248, 0.55);
-            border-radius: 20px;
-            padding: 24px 24px;
-            max-width: 420px;
+            border-radius: 18px;
+            padding: 20px 22px;
+            max-width: 430px;
             width: 100%;
             text-align: center;
             box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.22);
@@ -133,7 +164,7 @@
             to { opacity: 1; transform: scale(1) translateY(0); }
         }
         .start-box h1 {
-            font-size: 29px;
+            font-size: 27px;
             font-weight: 900;
             letter-spacing: 0.8px;
             margin-bottom: 10px;
@@ -142,17 +173,17 @@
             -webkit-text-fill-color: transparent;
         }
         .start-box p {
-            font-size: 14.5px;
+            font-size: 14px;
             color: #e2e8f0;
             line-height: 1.5;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             background: rgba(15, 23, 42, 0.6);
             border: 1px solid rgba(148, 163, 184, 0.2);
             padding: 10px 12px;
             border-radius: 12px;
         }
         .input-group {
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             text-align: left;
         }
         .input-group label {
@@ -160,12 +191,12 @@
             font-size: 13px;
             font-weight: 700;
             color: #7dd3fc;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
             padding-left: 2px;
         }
         .team-input {
             width: 100%;
-            padding: 10px 14px;
+            padding: 9px 13px;
             font-size: 15px;
             font-weight: 600;
             color: #f8fafc;
@@ -174,6 +205,7 @@
             border-radius: 12px;
             outline: none;
             user-select: text;
+            -webkit-user-select: text;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
         .team-input::placeholder {
@@ -189,7 +221,7 @@
             background: linear-gradient(135deg, #0284c7, #2563eb);
             color: #fff;
             border: none;
-            padding: 12px 24px;
+            padding: 11px 22px;
             font-size: 16px;
             font-weight: 800;
             letter-spacing: 0.5px;
@@ -213,24 +245,30 @@
             background: rgba(15, 23, 42, 0.86);
             border: 2px solid #fbbf24;
             color: #fbbf24;
-            padding: 10px 26px;
+            padding: 9px 24px;
             border-radius: 14px;
-            font-size: 21px;
+            font-size: 20px;
             font-weight: 800;
             letter-spacing: 0.8px;
             pointer-events: none;
             opacity: 0;
             transition: opacity 0.4s ease;
             z-index: 15;
+            white-space: nowrap;
         }
 
-        @media (max-width: 680px) {
-            #game-wrapper {
-                width: 100vw;
-                height: 100vh;
-                aspect-ratio: auto;
-                border-radius: 0;
-            }
+        /* Chế độ khóa xoay thủ công nếu người dùng bấm nút Xoay trên màn hình */
+        #game-wrapper.force-rotate {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            width: 100vh !important;
+            width: 100dvh !important;
+            height: 100vw !important;
+            aspect-ratio: auto !important;
+            border-radius: 0 !important;
+            transform: translate(-50%, -50%) rotate(90deg) !important;
+            transform-origin: center center !important;
         }
     </style>
 </head>
@@ -249,7 +287,8 @@
             <div class="hud-group">
                 <div class="badge">🗺️ <span id="stage-name" class="highlight-gold">Màn 1: Màn Đất</span></div>
                 <div class="badge">⚡ Tốc độ: <span id="speed-text" class="highlight-orange">1.0x</span></div>
-                <button type="button" class="badge sound-btn" id="sound-toggle" title="Bật / Tắt âm thanh">🔊</button>
+                <button type="button" class="badge action-btn" id="rotate-toggle" title="Xoay ngang màn hình">📱</button>
+                <button type="button" class="badge action-btn" id="sound-toggle" title="Bật / Tắt âm thanh">🔊</button>
             </div>
         </div>
 
@@ -275,9 +314,24 @@
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('game-wrapper');
+
+        // Nút xoay ngang thủ công + yêu cầu khóa ngang trình duyệt (khi hỗ trợ)
+        document.getElementById('rotate-toggle').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            wrapper.classList.toggle('force-rotate');
+            try {
+                if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    await document.documentElement.requestFullscreen();
+                }
+                if (screen.orientation && screen.orientation.lock) {
+                    await screen.orientation.lock('landscape');
+                }
+            } catch (err) {}
+        });
 
         // ============================================================
-        // HỆ THỐNG ÂM THANH (Web Audio API - Không cần tệp mp3 ngoài)
+        // HỆ THỐNG ÂM THANH (Web Audio API)
         // ============================================================
         let audioCtx = null;
         let isMuted = false;
@@ -330,7 +384,6 @@
             osc.stop(now + duration + 0.02);
         }
 
-        // Tạo tiếng nhiễu (dùng cho hiệu ứng vỡ đá hoặc va chạm mạnh)
         function playNoiseBurst(duration, vol = 0.15, filterFreq = 900) {
             if (isMuted) return;
             initAudio();
@@ -363,42 +416,34 @@
             noise.stop(now + duration);
         }
 
-        // 1. Âm thanh nhảy
         function playJumpSound() {
             playTone(250, 'sine', 0.14, 0.1, 0, 520);
         }
 
-        // 2. Âm thanh ăn pha lê
         function playCrystalSound() {
             playTone(880, 'sine', 0.09, 0.11, 0, 1180);
             playTone(1320, 'triangle', 0.14, 0.09, 0.05, 1560);
         }
 
-        // 3. Âm thanh giải phong ấn hóa đá (tiếng vỡ đá + hợp âm phép thuật hồi sinh)
         function playUnsealSound() {
-            // Tiếng lớp đá nứt vỡ
             playNoiseBurst(0.16, 0.18, 1200);
             playTone(180, 'square', 0.1, 0.09, 0, 90);
-            // Chuỗi âm thanh phép thuật bừng sáng giải phong ấn
-            playTone(523.25, 'triangle', 0.14, 0.14, 0.04); // Đô
-            playTone(659.25, 'triangle', 0.14, 0.14, 0.10); // Mi
-            playTone(783.99, 'triangle', 0.16, 0.14, 0.16); // Sol
-            playTone(1046.5, 'sine', 0.28, 0.16, 0.22, 1120); // Đô cao ngân vang
+            playTone(523.25, 'triangle', 0.14, 0.14, 0.04);
+            playTone(659.25, 'triangle', 0.14, 0.14, 0.10);
+            playTone(783.99, 'triangle', 0.16, 0.14, 0.16);
+            playTone(1046.5, 'sine', 0.28, 0.16, 0.22, 1120);
         }
 
-        // 4. Âm thanh bị quái vật tấn công (tiếng va đập mạnh + trượt tông cảnh báo)
         function playMonsterHitSound() {
             playNoiseBurst(0.22, 0.24, 420);
             playTone(220, 'sawtooth', 0.26, 0.18, 0, 65);
             playTone(150, 'square', 0.22, 0.14, 0.04, 52);
         }
 
-        // 5. Âm thanh rơi xuống vực
         function playFallSound() {
             playTone(340, 'triangle', 0.3, 0.13, 0, 85);
         }
 
-        // 6. Âm thanh qua màn mới
         function playStageUpSound() {
             const notes = [523.25, 659.25, 783.99, 1046.5];
             notes.forEach((n, idx) => {
@@ -406,7 +451,6 @@
             });
         }
 
-        // 7. Âm thanh chiến thắng / thua cuộc
         function playVictorySound() {
             const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
             melody.forEach((n, idx) => {
@@ -421,13 +465,12 @@
             });
         }
 
-        // Hệ tọa độ chuẩn 960 x 540 giúp góc nhìn cận cảnh, nhân vật to rõ
+        // Hệ tọa độ chuẩn 960 x 540
         const VIEW_W = 960;
         const VIEW_H = 540;
         const GROUND_Y = 452;
         const CHAR_SCALE = 1.55;
 
-        // Cấu hình 4 màn chơi
         const STAGES = [
             {
                 name: "Màn 1: Màn Đất",
@@ -442,7 +485,7 @@
                 slimeCore: "#bbf7d0",
                 flyerName: "Tiểu Yêu Dơi",
                 flyerColor: "#7e22ce",
-                crystalsNeeded: 20,
+                crystalsNeeded: 10,
                 baseSpeed: 5.4,
                 monsterChance: 0.35,
                 flyerChance: 0.0
@@ -461,7 +504,7 @@
                 slimeCore: "#e0f2fe",
                 flyerName: "Yêu Quái Bão",
                 flyerColor: "#1d4ed8",
-                crystalsNeeded: 30,
+                crystalsNeeded: 10,
                 baseSpeed: 6.8,
                 monsterChance: 0.75,
                 flyerChance: 0.35
@@ -480,7 +523,7 @@
                 slimeCore: "#ffffff",
                 flyerName: "Ác Quỷ Bão Tố",
                 flyerColor: "#0369a1",
-                crystalsNeeded: 40,
+                crystalsNeeded: 10,
                 baseSpeed: 8.0,
                 monsterChance: 0.90,
                 flyerChance: 0.50
@@ -499,7 +542,7 @@
                 slimeCore: "#fef08a",
                 flyerName: "Ma Vương Cánh Đỏ",
                 flyerColor: "#581c87",
-                crystalsNeeded: 50,
+                crystalsNeeded: 10,
                 baseSpeed: 9.2,
                 monsterChance: 1.0,
                 flyerChance: 0.60
@@ -656,7 +699,6 @@
                 });
             }
 
-            // 2 đoạn đầu Màn 1 không có quái để dễ làm quen
             const allowMonster = !(currentStageIndex === 0 && chunksSpawned <= 2);
             if (allowMonster && Math.random() < stage.monsterChance) {
                 const monsterX = startX + segWidth * 0.65;
@@ -777,7 +819,9 @@
         });
         window.addEventListener('mouseup', endJump);
         window.addEventListener('touchstart', (e) => {
-            if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') startJump();
+            if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+                startJump();
+            }
         }, { passive: true });
         window.addEventListener('touchend', endJump);
         window.addEventListener('keydown', (e) => {
@@ -907,7 +951,6 @@
             });
             crystals = crystals.filter(c => !c.collected && c.x > -60);
 
-            // Va chạm giải phong ấn đồng đội hóa đá
             petrifiedAllies.forEach(ally => {
                 ally.x -= currentSpeed;
                 if (!ally.rescued) {
@@ -928,7 +971,6 @@
             });
             petrifiedAllies = petrifiedAllies.filter(a => !a.rescued && a.x > -80);
 
-            // Va chạm bị quái vật tấn công
             monsters.forEach(mon => {
                 mon.x -= currentSpeed * (mon.isFlying ? 1.18 : 1.0);
                 if (!mon.hit) {
