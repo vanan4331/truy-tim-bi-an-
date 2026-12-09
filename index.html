@@ -2,7 +2,9 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Truy Tìm Bí Ẩn - Hành Trình Bốn Vùng Đất</title>
     <style>
         * {
@@ -25,7 +27,7 @@
             touch-action: manipulation;
         }
 
-        /* Khung game tỷ lệ chuẩn 16:9 trên máy tính / màn hình ngang */
+        /* Khung game trên máy tính */
         #game-wrapper {
             position: relative;
             width: min(96vw, 170vh, 1060px);
@@ -36,8 +38,8 @@
             background: #0f172a;
         }
 
-        /* Tự động xoay ngang 90 độ khi mở trên điện thoại (kể cả trong Messenger/Zalo) */
-        @media (max-width: 900px) and (orientation: portrait) {
+        /* Full màn hình ngang 100% khi mở trên điện thoại dọc (Messenger / Zalo / Safari) */
+        @media (max-width: 920px) and (orientation: portrait) {
             #game-wrapper {
                 position: fixed;
                 top: 50%;
@@ -45,6 +47,7 @@
                 width: 100vh;
                 width: 100dvh;
                 height: 100vw;
+                height: 100dvw;
                 aspect-ratio: auto;
                 border-radius: 0;
                 box-shadow: none;
@@ -53,15 +56,32 @@
             }
         }
 
-        @media (max-width: 900px) and (orientation: landscape) {
+        /* Full màn hình ngang 100% khi xoay ngang điện thoại */
+        @media (max-width: 920px) and (orientation: landscape) {
             #game-wrapper {
+                position: fixed;
+                inset: 0;
                 width: 100vw;
+                width: 100dvw;
                 height: 100vh;
                 height: 100dvh;
                 aspect-ratio: auto;
                 border-radius: 0;
                 box-shadow: none;
             }
+        }
+
+        #game-wrapper.force-rotate {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            width: 100dvh !important;
+            height: 100dvw !important;
+            aspect-ratio: auto !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            transform: translate(-50%, -50%) rotate(90deg) !important;
+            transform-origin: center center !important;
         }
 
         canvas {
@@ -139,11 +159,12 @@
             background: rgba(15, 23, 42, 0.72);
             backdrop-filter: blur(5px);
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 20;
             color: #fff;
-            padding: 12px;
+            padding: 10px;
         }
         #overlay.hidden {
             display: none;
@@ -152,43 +173,53 @@
             background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
             border: 2px solid rgba(56, 189, 248, 0.55);
             border-radius: 18px;
-            padding: 20px 22px;
-            max-width: 430px;
-            width: 100%;
+            padding: 16px 20px;
+            max-width: 440px;
+            width: 92%;
             text-align: center;
             box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.22);
-            animation: boxPop 0.28s ease-out;
+            transition: transform 0.2s ease;
         }
-        @keyframes boxPop {
-            from { opacity: 0; transform: scale(0.92) translateY(8px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
+        #overlay.kb-open .start-box {
+            padding: 10px 16px;
+            margin-bottom: 132px;
+        }
+        #overlay.kb-open .start-box h1 {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+        #overlay.kb-open .start-box p {
+            display: none;
+        }
+        #overlay.kb-open .input-group {
+            margin-bottom: 8px;
         }
         .start-box h1 {
-            font-size: 27px;
+            font-size: 26px;
             font-weight: 900;
             letter-spacing: 0.8px;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             background: linear-gradient(90deg, #38bdf8, #fbbf24);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
         .start-box p {
-            font-size: 14px;
+            font-size: 13.5px;
             color: #e2e8f0;
-            line-height: 1.5;
-            margin-bottom: 14px;
+            line-height: 1.45;
+            margin-bottom: 12px;
             background: rgba(15, 23, 42, 0.6);
             border: 1px solid rgba(148, 163, 184, 0.2);
-            padding: 10px 12px;
+            padding: 8px 12px;
             border-radius: 12px;
         }
         .input-group {
-            margin-bottom: 14px;
+            margin-bottom: 12px;
             text-align: left;
         }
         .input-group label {
             display: block;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 700;
             color: #7dd3fc;
             margin-bottom: 5px;
@@ -198,11 +229,11 @@
             width: 100%;
             padding: 9px 13px;
             font-size: 15px;
-            font-weight: 600;
+            font-weight: 700;
             color: #f8fafc;
-            background: rgba(15, 23, 42, 0.9);
-            border: 2px solid rgba(56, 189, 248, 0.45);
-            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(56, 189, 248, 0.55);
+            border-radius: 11px;
             outline: none;
             user-select: text;
             -webkit-user-select: text;
@@ -212,9 +243,9 @@
             color: #64748b;
             font-weight: 500;
         }
-        .team-input:focus {
+        .team-input:focus, .team-input.active-kb {
             border-color: #fbbf24;
-            box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+            box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
         }
         .btn-start {
             width: 100%;
@@ -222,13 +253,13 @@
             color: #fff;
             border: none;
             padding: 11px 22px;
-            font-size: 16px;
+            font-size: 15.5px;
             font-weight: 800;
             letter-spacing: 0.5px;
             border-radius: 12px;
             cursor: pointer;
             box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
-            transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+            transition: transform 0.15s, filter 0.15s;
         }
         .btn-start:hover {
             transform: translateY(-2px);
@@ -237,6 +268,71 @@
         .btn-start:active {
             transform: translateY(1px);
         }
+
+        /* Bàn phím ảo nằm ngang tích hợp sẵn trong game */
+        #landscape-keyboard {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.97);
+            border-top: 2px solid rgba(56, 189, 248, 0.45);
+            padding: 6px 8px 8px;
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 35;
+        }
+        #landscape-keyboard.show {
+            display: flex;
+        }
+        .kb-row {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            width: 100%;
+        }
+        .kb-key {
+            flex: 1;
+            max-width: 54px;
+            height: 31px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-bottom: 2px solid #020617;
+            border-radius: 7px;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .kb-key:active {
+            background: #38bdf8;
+            color: #0f172a;
+            transform: translateY(1px);
+        }
+        .kb-key.wide {
+            flex: 1.6;
+            max-width: 82px;
+            font-size: 12.5px;
+            background: #334155;
+        }
+        .kb-key.space {
+            flex: 4.5;
+            max-width: 240px;
+            font-size: 12.5px;
+            color: #94a3b8;
+        }
+        .kb-key.done {
+            flex: 1.8;
+            max-width: 92px;
+            background: #0284c7;
+            color: #ffffff;
+            border-color: #38bdf8;
+        }
+
         #stage-banner {
             position: absolute;
             top: 24%;
@@ -256,20 +352,6 @@
             z-index: 15;
             white-space: nowrap;
         }
-
-        /* Chế độ khóa xoay thủ công nếu người dùng bấm nút Xoay trên màn hình */
-        #game-wrapper.force-rotate {
-            position: fixed !important;
-            top: 50% !important;
-            left: 50% !important;
-            width: 100vh !important;
-            width: 100dvh !important;
-            height: 100vw !important;
-            aspect-ratio: auto !important;
-            border-radius: 0 !important;
-            transform: translate(-50%, -50%) rotate(90deg) !important;
-            transform-origin: center center !important;
-        }
     </style>
 </head>
 <body>
@@ -287,6 +369,7 @@
             <div class="hud-group">
                 <div class="badge">🗺️ <span id="stage-name" class="highlight-gold">Màn 1: Màn Đất</span></div>
                 <div class="badge">⚡ Tốc độ: <span id="speed-text" class="highlight-orange">1.0x</span></div>
+                <button type="button" class="badge action-btn" id="fullscreen-toggle" title="Toàn màn hình">⛶</button>
                 <button type="button" class="badge action-btn" id="rotate-toggle" title="Xoay ngang màn hình">📱</button>
                 <button type="button" class="badge action-btn" id="sound-toggle" title="Bật / Tắt âm thanh">🔊</button>
             </div>
@@ -302,9 +385,17 @@
                 </p>
                 <div class="input-group" id="team-input-wrap">
                     <label for="team-name-input">🚩 Nhập tên đội:</label>
-                    <input type="text" id="team-name-input" class="team-input" placeholder="Ví dụ: Đội Sao Băng..." maxlength="24" />
+                    <input type="text" id="team-name-input" class="team-input" placeholder="Bấm vào đây để nhập tên đội..." maxlength="22" autocomplete="off" />
                 </div>
                 <button class="btn-start" id="start-btn">BẮT ĐẦU HÀNH TRÌNH</button>
+            </div>
+
+            <!-- Bàn phím ngang tích hợp sẵn cho điện thoại khóa dọc -->
+            <div id="landscape-keyboard">
+                <div class="kb-row" id="kb-row-0"></div>
+                <div class="kb-row" id="kb-row-1"></div>
+                <div class="kb-row" id="kb-row-2"></div>
+                <div class="kb-row" id="kb-row-3"></div>
             </div>
         </div>
 
@@ -315,11 +406,43 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const wrapper = document.getElementById('game-wrapper');
+        const overlay = document.getElementById('overlay');
+        const teamInput = document.getElementById('team-name-input');
+        const landscapeKb = document.getElementById('landscape-keyboard');
 
-        // Nút xoay ngang thủ công + yêu cầu khóa ngang trình duyệt (khi hỗ trợ)
+        // Kiểm tra xem màn hình đang bị khóa dọc trên điện thoại hay không
+        function isMobilePortraitRotated() {
+            return (window.innerWidth <= 920 && window.innerHeight > window.innerWidth) || wrapper.classList.contains('force-rotate');
+        }
+
+        function syncInputMode() {
+            if (isMobilePortraitRotated()) {
+                teamInput.setAttribute('readonly', 'readonly');
+            } else {
+                teamInput.removeAttribute('readonly');
+                closeLandscapeKeyboard();
+            }
+        }
+        window.addEventListener('resize', syncInputMode);
+        syncInputMode();
+
+        // Nút Toàn màn hình
+        document.getElementById('fullscreen-toggle').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            try {
+                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    await document.documentElement.requestFullscreen();
+                } else if (document.fullscreenElement && document.exitFullscreen) {
+                    await document.exitFullscreen();
+                }
+            } catch (err) {}
+        });
+
+        // Nút Xoay ngang thủ công
         document.getElementById('rotate-toggle').addEventListener('click', async (e) => {
             e.stopPropagation();
             wrapper.classList.toggle('force-rotate');
+            syncInputMode();
             try {
                 if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
                     await document.documentElement.requestFullscreen();
@@ -328,6 +451,117 @@
                     await screen.orientation.lock('landscape');
                 }
             } catch (err) {}
+        });
+
+        // ============================================================
+        // BÀN PHÍM ẢO NẰM NGANG (Tự hiện khi gõ trên điện thoại dọc)
+        // ============================================================
+        let kbShift = true;
+        const KB_ROWS = [
+            ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+            ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+            ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+            ['SHIFT', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'DEL']
+        ];
+
+        function renderLandscapeKeyboard() {
+            KB_ROWS.forEach((keys, rIdx) => {
+                const rowEl = document.getElementById('kb-row-' + rIdx);
+                rowEl.innerHTML = '';
+                keys.forEach(k => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'kb-key';
+                    if (k === 'SHIFT') {
+                        btn.classList.add('wide');
+                        btn.textContent = kbShift ? '⬆ HOA' : '⬇ thường';
+                    } else if (k === 'DEL') {
+                        btn.classList.add('wide');
+                        btn.textContent = '⌫ Xóa';
+                    } else {
+                        btn.textContent = kbShift ? k.toUpperCase() : k.toLowerCase();
+                    }
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        handleKbPress(k);
+                    });
+                    rowEl.appendChild(btn);
+                });
+
+                if (rIdx === 3) {
+                    const spaceBtn = document.createElement('button');
+                    spaceBtn.type = 'button';
+                    spaceBtn.className = 'kb-key space';
+                    spaceBtn.textContent = 'Dấu cách';
+                    spaceBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        handleKbPress(' ');
+                    });
+                    rowEl.appendChild(spaceBtn);
+
+                    const doneBtn = document.createElement('button');
+                    doneBtn.type = 'button';
+                    doneBtn.className = 'kb-key done';
+                    doneBtn.textContent = 'Xong ✓';
+                    doneBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        closeLandscapeKeyboard();
+                    });
+                    rowEl.appendChild(doneBtn);
+                }
+            });
+        }
+
+        function handleKbPress(k) {
+            if (k === 'SHIFT') {
+                kbShift = !kbShift;
+                renderLandscapeKeyboard();
+                return;
+            }
+            if (k === 'DEL') {
+                teamInput.value = teamInput.value.slice(0, -1);
+                return;
+            }
+            if (teamInput.value.length < 22) {
+                const charToAdd = k === ' ' ? ' ' : (kbShift ? k.toUpperCase() : k.toLowerCase());
+                teamInput.value += charToAdd;
+                // Tự động chuyển sang chữ thường sau ký tự đầu tiên hoặc sau dấu cách
+                if (k !== ' ' && kbShift) {
+                    kbShift = false;
+                    renderLandscapeKeyboard();
+                } else if (k === ' ') {
+                    kbShift = true;
+                    renderLandscapeKeyboard();
+                }
+            }
+        }
+
+        function openLandscapeKeyboard() {
+            if (!isMobilePortraitRotated()) return;
+            kbShift = teamInput.value.length === 0 || teamInput.value.endsWith(' ');
+            renderLandscapeKeyboard();
+            landscapeKb.classList.add('show');
+            overlay.classList.add('kb-open');
+            teamInput.classList.add('active-kb');
+        }
+
+        function closeLandscapeKeyboard() {
+            landscapeKb.classList.remove('show');
+            overlay.classList.remove('kb-open');
+            teamInput.classList.remove('active-kb');
+        }
+
+        teamInput.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isMobilePortraitRotated()) {
+                openLandscapeKeyboard();
+            }
+        });
+
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                closeLandscapeKeyboard();
+            }
         });
 
         // ============================================================
@@ -465,15 +699,19 @@
             });
         }
 
-        // Hệ tọa độ chuẩn 960 x 540
+        // ============================================================
+        // CẤU HÌNH THẾ GIỚI & VẬT LÝ NHẢY ĐỒNG BỘ THEO ĐIỂM RỜI ĐẤT
+        // ============================================================
         const VIEW_W = 960;
         const VIEW_H = 540;
         const GROUND_Y = 452;
         const CHAR_SCALE = 1.55;
+        const LEADER_X = 240;
+        const MEMBER_SPACING = 40;
 
         const STAGES = [
             {
-                name: "Màn 1: Màn Đất",
+                name: "Level 1: Màn Đất",
                 bgSrc: "bg1.png",
                 skyTop: "#2563eb",
                 skyBottom: "#93c5fd",
@@ -485,13 +723,13 @@
                 slimeCore: "#bbf7d0",
                 flyerName: "Tiểu Yêu Dơi",
                 flyerColor: "#7e22ce",
-                crystalsNeeded: 10,
+                crystalsNeeded: 20,
                 baseSpeed: 5.4,
                 monsterChance: 0.35,
                 flyerChance: 0.0
             },
             {
-                name: "Màn 2: Màn Nước",
+                name: "Level 2: Màn Nước",
                 bgSrc: "bg2.png",
                 skyTop: "#0284c7",
                 skyBottom: "#bae6fd",
@@ -504,13 +742,13 @@
                 slimeCore: "#e0f2fe",
                 flyerName: "Yêu Quái Bão",
                 flyerColor: "#1d4ed8",
-                crystalsNeeded: 10,
+                crystalsNeeded: 30,
                 baseSpeed: 6.8,
                 monsterChance: 0.75,
                 flyerChance: 0.35
             },
             {
-                name: "Màn 3: Màn Gió",
+                name: "Level 3: Màn Gió",
                 bgSrc: "bg3.png",
                 skyTop: "#38bdf8",
                 skyBottom: "#f0f9ff",
@@ -523,13 +761,13 @@
                 slimeCore: "#ffffff",
                 flyerName: "Ác Quỷ Bão Tố",
                 flyerColor: "#0369a1",
-                crystalsNeeded: 10,
+                crystalsNeeded: 40,
                 baseSpeed: 8.0,
                 monsterChance: 0.90,
                 flyerChance: 0.50
             },
             {
-                name: "Màn 4: Màn Lửa",
+                name: "Level 4: Màn Lửa",
                 bgSrc: "bg4.png",
                 skyTop: "#450a0a",
                 skyBottom: "#dc2626",
@@ -542,7 +780,7 @@
                 slimeCore: "#fef08a",
                 flyerName: "Ma Vương Cánh Đỏ",
                 flyerColor: "#581c87",
-                crystalsNeeded: 10,
+                crystalsNeeded: 50,
                 baseSpeed: 9.2,
                 monsterChance: 1.0,
                 flyerChance: 0.60
@@ -566,6 +804,8 @@
         let shakeTimer = 0;
 
         let waveMembers = [];
+        let jumpMarkers = []; // Lưu mốc điểm nhảy chính xác của người dẫn đầu
+        let activeLeaderMarker = null;
         let platforms = [];
         let crystals = [];
         let monsters = [];
@@ -594,18 +834,21 @@
 
         function initWave(count = 3) {
             waveMembers = [];
+            jumpMarkers = [];
+            activeLeaderMarker = null;
             const charW = Math.round(40 * CHAR_SCALE);
             const charH = Math.round(52 * CHAR_SCALE);
             for (let i = 0; i < count; i++) {
                 waveMembers.push({
-                    offsetX: -i * 44,
+                    offsetX: -i * MEMBER_SPACING,
                     y: GROUND_Y - charH,
                     vy: 0,
                     width: charW,
                     height: charH,
                     grounded: true,
                     jumpHoldTimer: 0,
-                    runPhase: i * 0.8
+                    runPhase: i * 0.45,
+                    lastMarkerId: -1
                 });
             }
         }
@@ -621,16 +864,17 @@
             const charW = Math.round(40 * CHAR_SCALE);
             const charH = Math.round(52 * CHAR_SCALE);
             waveMembers.push({
-                offsetX: last ? last.offsetX - 44 : 0,
-                y: leader ? leader.y : GROUND_Y - charH,
-                vy: leader ? leader.vy : 0,
+                offsetX: last ? last.offsetX - MEMBER_SPACING : 0,
+                y: last ? last.y : (leader ? leader.y : GROUND_Y - charH),
+                vy: last ? last.vy : (leader ? leader.vy : 0),
                 width: charW,
                 height: charH,
-                grounded: leader ? leader.grounded : true,
-                jumpHoldTimer: 0,
-                runPhase: Math.random() * Math.PI
+                grounded: last ? last.grounded : (leader ? leader.grounded : true),
+                jumpHoldTimer: last ? last.jumpHoldTimer : 0,
+                runPhase: last ? last.runPhase + 0.45 : 0,
+                lastMarkerId: last ? last.lastMarkerId : -1
             });
-            spawnParticles(225 + (last ? last.offsetX : 0), leader.y + 35, '#38bdf8', 16);
+            spawnParticles(LEADER_X + (last ? last.offsetX : 0), leader.y + 35, '#38bdf8', 16);
             updateHUD();
         }
 
@@ -788,30 +1032,37 @@
             }
         }
 
+        // Nhảy đồng bộ theo vị trí mặt đất: người đầu nhảy ở đâu, người sau tới đúng điểm đó nhảy y hệt
+        let markerCounter = 0;
         function startJump() {
-            if (gameState !== 'PLAYING') return;
+            if (gameState !== 'PLAYING' || waveMembers.length === 0) return;
             isHoldingJump = true;
-            let anyJumped = false;
-            waveMembers.forEach((member, idx) => {
-                if (member.grounded) anyJumped = true;
-                setTimeout(() => {
-                    if (member.grounded && gameState === 'PLAYING') {
-                        member.vy = -14.8;
-                        member.grounded = false;
-                        member.jumpHoldTimer = 15;
-                    }
-                }, idx * 45);
-            });
-            if (anyJumped) {
+
+            const leader = waveMembers[0];
+            if (leader.grounded) {
+                leader.vy = -14.8;
+                leader.grounded = false;
+                leader.jumpHoldTimer = 15;
                 playJumpSound();
+
+                // Lưu điểm nhảy tại tọa độ hiện tại của người dẫn đầu
+                const marker = {
+                    id: ++markerCounter,
+                    x: LEADER_X + leader.offsetX,
+                    holdFrames: 0
+                };
+                leader.lastMarkerId = marker.id;
+                activeLeaderMarker = marker;
+                jumpMarkers.push(marker);
             }
         }
 
         function endJump() {
             isHoldingJump = false;
-            waveMembers.forEach(member => {
-                member.jumpHoldTimer = 0;
-            });
+            activeLeaderMarker = null;
+            if (waveMembers.length > 0) {
+                waveMembers[0].jumpHoldTimer = 0;
+            }
         }
 
         window.addEventListener('mousedown', (e) => {
@@ -827,6 +1078,7 @@
         window.addEventListener('keydown', (e) => {
             if (document.activeElement && document.activeElement.tagName === 'INPUT') {
                 if (e.code === 'Enter') {
+                    closeLandscapeKeyboard();
                     document.getElementById('start-btn').click();
                 }
                 return;
@@ -842,10 +1094,11 @@
         });
 
         document.getElementById('start-btn').addEventListener('click', () => {
+            closeLandscapeKeyboard();
             initAudio();
-            const inputVal = document.getElementById('team-name-input').value.trim();
+            const inputVal = teamInput.value.trim();
             teamName = inputVal !== '' ? inputVal : 'Nhà Thám Hiểm';
-            document.getElementById('overlay').classList.add('hidden');
+            overlay.classList.add('hidden');
             resetGame(true);
             gameState = 'PLAYING';
             playStageUpSound();
@@ -853,7 +1106,7 @@
 
         function triggerEndScreen(isVictory) {
             gameState = isVictory ? 'VICTORY' : 'GAMEOVER';
-            const overlay = document.getElementById('overlay');
+            closeLandscapeKeyboard();
             const title = document.getElementById('overlay-title');
             const desc = document.getElementById('overlay-desc');
             const btn = document.getElementById('start-btn');
@@ -870,6 +1123,12 @@
                 desc.innerHTML = `Đội <b>${teamName}</b> đã dừng chân tại <b>${STAGES[currentStageIndex].name}</b> với <b>${crystalsCollected}</b> pha lê. Hãy thử lại nhé!`;
                 btn.textContent = "THỬ LẠI NGAY";
             }
+        }
+
+        function reindexWaveOffsets() {
+            waveMembers.forEach((mem, index) => {
+                mem.offsetX = -index * MEMBER_SPACING;
+            });
         }
 
         function update() {
@@ -921,12 +1180,11 @@
             });
             lavaEmbers = lavaEmbers.filter(em => em.life > 0);
 
-            const leaderX = 225;
             crystals.forEach(c => {
                 c.x -= currentSpeed;
                 if (!c.collected) {
                     waveMembers.forEach(m => {
-                        const mx = leaderX + m.offsetX;
+                        const mx = LEADER_X + m.offsetX;
                         if (Math.abs(mx + m.width / 2 - c.x) < 46 && Math.abs(m.y + m.height / 2 - c.y) < 54) {
                             c.collected = true;
                             crystalsCollected++;
@@ -955,7 +1213,7 @@
                 ally.x -= currentSpeed;
                 if (!ally.rescued) {
                     waveMembers.forEach(m => {
-                        const mx = leaderX + m.offsetX;
+                        const mx = LEADER_X + m.offsetX;
                         if (
                             !ally.rescued &&
                             mx < ally.x + ally.width &&
@@ -976,7 +1234,7 @@
                 if (!mon.hit) {
                     for (let i = waveMembers.length - 1; i >= 0; i--) {
                         const m = waveMembers[i];
-                        const mx = leaderX + m.offsetX;
+                        const mx = LEADER_X + m.offsetX;
                         if (
                             mx + 12 < mon.x + mon.width - 12 &&
                             mx + m.width - 12 > mon.x + 12 &&
@@ -988,9 +1246,7 @@
                             playMonsterHitSound();
                             spawnParticles(mx + m.width / 2, m.y + m.height / 2, '#ef4444', 20);
                             waveMembers.splice(i, 1);
-                            waveMembers.forEach((mem, index) => {
-                                mem.offsetX = -index * 44;
-                            });
+                            reindexWaveOffsets();
                             updateHUD();
                             if (waveMembers.length === 0) {
                                 triggerEndScreen(false);
@@ -1002,15 +1258,48 @@
             });
             monsters = monsters.filter(mon => mon.x > -110);
 
+            // Di chuyển các điểm mốc nhảy cùng tốc độ mặt đất
+            if (isHoldingJump && activeLeaderMarker && waveMembers.length > 0 && waveMembers[0].jumpHoldTimer > 0) {
+                activeLeaderMarker.holdFrames++;
+            }
+            for (let j = jumpMarkers.length - 1; j >= 0; j--) {
+                jumpMarkers[j].x -= currentSpeed;
+                if (jumpMarkers[j].x < -300) {
+                    jumpMarkers.splice(j, 1);
+                }
+            }
+
+            // Cập nhật vật lý từng thành viên (đồng bộ theo điểm nhảy của người đi trước)
             const gravity = 0.72;
             for (let i = waveMembers.length - 1; i >= 0; i--) {
                 const m = waveMembers[i];
-                const mx = leaderX + m.offsetX;
+                const mx = LEADER_X + m.offsetX;
                 const prevBottom = m.y + m.height;
 
-                if (isHoldingJump && m.jumpHoldTimer > 0) {
-                    m.vy -= 0.56;
-                    m.jumpHoldTimer--;
+                // Các thành viên phía sau (i > 0) kích hoạt nhảy khi chạy tới đúng mốc của người dẫn đầu
+                if (i > 0 && m.grounded) {
+                    for (let mk of jumpMarkers) {
+                        if (mk.id > m.lastMarkerId && mx <= mk.x + 8) {
+                            m.lastMarkerId = mk.id;
+                            m.vy = -14.8;
+                            m.grounded = false;
+                            m.jumpHoldTimer = mk.holdFrames;
+                            break;
+                        }
+                    }
+                }
+
+                // Giữ độ cao nhảy (người đầu theo tay giữ, người sau theo đúng số khung hình của người đầu)
+                if (i === 0) {
+                    if (isHoldingJump && m.jumpHoldTimer > 0) {
+                        m.vy -= 0.56;
+                        m.jumpHoldTimer--;
+                    }
+                } else {
+                    if (m.jumpHoldTimer > 0) {
+                        m.vy -= 0.56;
+                        m.jumpHoldTimer--;
+                    }
                 }
 
                 m.vy += gravity;
@@ -1034,9 +1323,7 @@
                 if (m.y > VIEW_H + 60) {
                     playFallSound();
                     waveMembers.splice(i, 1);
-                    waveMembers.forEach((mem, index) => {
-                        mem.offsetX = -index * 44;
-                    });
+                    reindexWaveOffsets();
                     updateHUD();
                     if (waveMembers.length === 0) {
                         triggerEndScreen(false);
@@ -1622,9 +1909,8 @@
                 }
             });
 
-            const leaderX = 225;
             waveMembers.forEach(m => {
-                drawAnimeChibi(leaderX + m.offsetX, m.y, m.width, m.height, m.runPhase, false);
+                drawAnimeChibi(LEADER_X + m.offsetX, m.y, m.width, m.height, m.runPhase, false);
             });
 
             particles.forEach(pt => {
