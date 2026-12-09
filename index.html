@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truy Tìm Pha Lê - Hành Trình Bốn Vùng Đất</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            overflow: hidden;
+            background: #090d16;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Khung game tỷ lệ chuẩn 16:9 gọn gàng như game mobile/arcade */
+        #game-wrapper {
+            position: relative;
+            width: min(96vw, 170vh, 1060px);
+            aspect-ratio: 16 / 9;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(56, 189, 248, 0.35);
+            background: #0f172a;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Thanh HUD nằm gọn trong khung game */
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .hud-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #f8fafc;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        .badge.sound-btn {
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.15s;
+        }
+        .badge.sound-btn:hover {
+            background: rgba(30, 41, 59, 0.95);
+            transform: scale(1.04);
+        }
+        .badge span.highlight-blue { color: #38bdf8; }
+        .badge span.highlight-gold { color: #fbbf24; }
+        .badge span.highlight-orange { color: #fb923c; }
+        .badge span.highlight-green { color: #4ade80; }
+        .progress-wrap {
+            width: 86px;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-left: 3px;
+        }
+        #crystal-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            transition: width 0.2s ease;
+        }
+
+        /* Màn hình phủ & Hộp bắt đầu */
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            color: #fff;
+            padding: 16px;
+        }
+        #overlay.hidden {
+            display: none;
+        }
+        .start-box {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.55);
+            border-radius: 20px;
+            padding: 24px 24px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 24px rgba(56, 189, 248, 0.22);
+            animation: boxPop 0.28s ease-out;
+        }
+        @keyframes boxPop {
+            from { opacity: 0; transform: scale(0.92) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .start-box h1 {
+            font-size: 29px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #38bdf8, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .start-box p {
+            font-size: 14.5px;
+            color: #e2e8f0;
+            line-height: 1.5;
+            margin-bottom: 16px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            padding: 10px 12px;
+            border-radius: 12px;
+        }
+        .input-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #7dd3fc;
+            margin-bottom: 6px;
+            padding-left: 2px;
+        }
+        .team-input {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #f8fafc;
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            border-radius: 12px;
+            outline: none;
+            user-select: text;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .team-input::placeholder {
+            color: #64748b;
+            font-weight: 500;
+        }
+        .team-input:focus {
+            border-color: #fbbf24;
+            box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+        }
+        .btn-start {
+            width: 100%;
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
+            transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+        }
+        .btn-start:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+        .btn-start:active {
+            transform: translateY(1px);
+        }
+        #stage-banner {
+            position: absolute;
+            top: 24%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.86);
+            border: 2px solid #fbbf24;
+            color: #fbbf24;
+            padding: 10px 26px;
+            border-radius: 14px;
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: 15;
+        }
+
+        @media (max-width: 680px) {
+            #game-wrapper {
+                width: 100vw;
+                height: 100vh;
+                aspect-ratio: auto;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <div id="hud">
+            <div class="hud-group">
+                <div class="badge">🚩 Đội: <span id="hud-team-name" class="highlight-green">Nhà Thám Hiểm</span></div>
+                <div class="badge">👥 Đoàn: <span id="wave-count" class="highlight-blue">3</span></div>
+                <div class="badge">
+                    💎 Pha lê: <span id="crystal-count" class="highlight-blue">0 / 10</span>
+                    <div class="progress-wrap"><div id="crystal-bar"></div></div>
+                </div>
+            </div>
+            <div class="hud-group">
+                <div class="badge">🗺️ <span id="stage-name" class="highlight-gold">Màn 1: Màn Đất</span></div>
+                <div class="badge">⚡ Tốc độ: <span id="speed-text" class="highlight-orange">1.0x</span></div>
+                <button type="button" class="badge sound-btn" id="sound-toggle" title="Bật / Tắt âm thanh">🔊</button>
+            </div>
+        </div>
+
+        <div id="stage-banner">MÀN 1: MÀN ĐẤT</div>
+
+        <div id="overlay">
+            <div class="start-box">
+                <h1 id="overlay-title">TRUY TÌM BÍ ẨN</h1>
+                <p id="overlay-desc">
+                    Ấn giữ màn hình để nhảy, vượt qua các thử thách, nhặt pha lê, giải cứu đồng đội và truy tìm bí ẩn.
+                </p>
+                <div class="input-group" id="team-input-wrap">
+                    <label for="team-name-input">🚩 Nhập tên đội:</label>
+                    <input type="text" id="team-name-input" class="team-input" placeholder="Ví dụ: Đội Sao Băng..." maxlength="24" />
+                </div>
+                <button class="btn-start" id="start-btn">BẮT ĐẦU HÀNH TRÌNH</button>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // ============================================================
+        // HỆ THỐNG ÂM THANH (Web Audio API - Không cần tệp mp3 ngoài)
+        // ============================================================
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        document.getElementById('sound-toggle').addEventListener('click', (e) => {
+            e.stopPropagation();
+            isMuted = !isMuted;
+            document.getElementById('sound-toggle').textContent = isMuted ? '🔇' : '🔊';
+            if (!isMuted) {
+                initAudio();
+                playTone(580, 'sine', 0.08, 0.1);
+            }
+        });
+
+        function playTone(freq, type, duration, vol = 0.12, delay = 0, endFreq = null) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime + delay;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== null) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        // Tạo tiếng nhiễu (dùng cho hiệu ứng vỡ đá hoặc va chạm mạnh)
+        function playNoiseBurst(duration, vol = 0.15, filterFreq = 900) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = filterFreq;
+
+            const gain = audioCtx.createGain();
+            const now = audioCtx.currentTime;
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start(now);
+            noise.stop(now + duration);
+        }
+
+        // 1. Âm thanh nhảy
+        function playJumpSound() {
+            playTone(250, 'sine', 0.14, 0.1, 0, 520);
+        }
+
+        // 2. Âm thanh ăn pha lê
+        function playCrystalSound() {
+            playTone(880, 'sine', 0.09, 0.11, 0, 1180);
+            playTone(1320, 'triangle', 0.14, 0.09, 0.05, 1560);
+        }
+
+        // 3. Âm thanh giải phong ấn hóa đá (tiếng vỡ đá + hợp âm phép thuật hồi sinh)
+        function playUnsealSound() {
+            // Tiếng lớp đá nứt vỡ
+            playNoiseBurst(0.16, 0.18, 1200);
+            playTone(180, 'square', 0.1, 0.09, 0, 90);
+            // Chuỗi âm thanh phép thuật bừng sáng giải phong ấn
+            playTone(523.25, 'triangle', 0.14, 0.14, 0.04); // Đô
+            playTone(659.25, 'triangle', 0.14, 0.14, 0.10); // Mi
+            playTone(783.99, 'triangle', 0.16, 0.14, 0.16); // Sol
+            playTone(1046.5, 'sine', 0.28, 0.16, 0.22, 1120); // Đô cao ngân vang
+        }
+
+        // 4. Âm thanh bị quái vật tấn công (tiếng va đập mạnh + trượt tông cảnh báo)
+        function playMonsterHitSound() {
+            playNoiseBurst(0.22, 0.24, 420);
+            playTone(220, 'sawtooth', 0.26, 0.18, 0, 65);
+            playTone(150, 'square', 0.22, 0.14, 0.04, 52);
+        }
+
+        // 5. Âm thanh rơi xuống vực
+        function playFallSound() {
+            playTone(340, 'triangle', 0.3, 0.13, 0, 85);
+        }
+
+        // 6. Âm thanh qua màn mới
+        function playStageUpSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+                playTone(n, 'triangle', 0.18, 0.14, idx * 0.09);
+            });
+        }
+
+        // 7. Âm thanh chiến thắng / thua cuộc
+        function playVictorySound() {
+            const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+            melody.forEach((n, idx) => {
+                playTone(n, 'triangle', idx === melody.length - 1 ? 0.45 : 0.15, 0.15, idx * 0.12);
+            });
+        }
+
+        function playGameOverSound() {
+            const notes = [330, 293.66, 261.63, 196];
+            notes.forEach((n, idx) => {
+                playTone(n, 'sawtooth', 0.24, 0.12, idx * 0.16);
+            });
+        }
+
+        // Hệ tọa độ chuẩn 960 x 540 giúp góc nhìn cận cảnh, nhân vật to rõ
+        const VIEW_W = 960;
+        const VIEW_H = 540;
+        const GROUND_Y = 452;
+        const CHAR_SCALE = 1.55;
+
+        // Cấu hình 4 màn chơi
+        const STAGES = [
+            {
+                name: "Màn 1: Màn Đất",
+                bgSrc: "bg1.png",
+                skyTop: "#2563eb",
+                skyBottom: "#93c5fd",
+                groundTop: "#22c55e",
+                groundBody: "#78350f",
+                groundDark: "#451a03",
+                slimeName: "Slime Rừng",
+                slimeMain: "#22c55e",
+                slimeCore: "#bbf7d0",
+                flyerName: "Tiểu Yêu Dơi",
+                flyerColor: "#7e22ce",
+                crystalsNeeded: 20,
+                baseSpeed: 5.4,
+                monsterChance: 0.35,
+                flyerChance: 0.0
+            },
+            {
+                name: "Màn 2: Màn Nước",
+                bgSrc: "bg2.png",
+                skyTop: "#0284c7",
+                skyBottom: "#bae6fd",
+                groundTop: "#10b981",
+                groundAccent: "#34d399",
+                groundBody: "#a17a5c",
+                groundDark: "#7c583e",
+                slimeName: "Slime Biển",
+                slimeMain: "#0ea5e9",
+                slimeCore: "#e0f2fe",
+                flyerName: "Yêu Quái Bão",
+                flyerColor: "#1d4ed8",
+                crystalsNeeded: 30,
+                baseSpeed: 6.8,
+                monsterChance: 0.75,
+                flyerChance: 0.35
+            },
+            {
+                name: "Màn 3: Màn Gió",
+                bgSrc: "bg3.png",
+                skyTop: "#38bdf8",
+                skyBottom: "#f0f9ff",
+                groundTop: "#ffffff",
+                groundAccent: "#e2e8f0",
+                groundBody: "#cbd5e1",
+                groundDark: "#94a3b8",
+                slimeName: "Slime Gió",
+                slimeMain: "#38bdf8",
+                slimeCore: "#ffffff",
+                flyerName: "Ác Quỷ Bão Tố",
+                flyerColor: "#0369a1",
+                crystalsNeeded: 40,
+                baseSpeed: 8.0,
+                monsterChance: 0.90,
+                flyerChance: 0.50
+            },
+            {
+                name: "Màn 4: Màn Lửa",
+                bgSrc: "bg4.png",
+                skyTop: "#450a0a",
+                skyBottom: "#dc2626",
+                groundTop: "#f97316",
+                groundAccent: "#facc15",
+                groundBody: "#3b1e14",
+                groundDark: "#24100a",
+                slimeName: "Slime Nham Thạch",
+                slimeMain: "#ef4444",
+                slimeCore: "#fef08a",
+                flyerName: "Ma Vương Cánh Đỏ",
+                flyerColor: "#581c87",
+                crystalsNeeded: 50,
+                baseSpeed: 9.2,
+                monsterChance: 1.0,
+                flyerChance: 0.60
+            }
+        ];
+
+        const bgImages = STAGES.map(stage => {
+            const img = new Image();
+            img.src = stage.bgSrc;
+            return img;
+        });
+
+        let gameState = 'START';
+        let teamName = 'Nhà Thám Hiểm';
+        let currentStageIndex = 0;
+        let crystalsCollected = 0;
+        let speedMultiplier = 1.0;
+        let frameCount = 0;
+        let chunksSpawned = 0;
+        let isHoldingJump = false;
+        let shakeTimer = 0;
+
+        let waveMembers = [];
+        let platforms = [];
+        let crystals = [];
+        let monsters = [];
+        let petrifiedAllies = [];
+        let particles = [];
+        let lavaEmbers = [];
+
+        function updateHUD() {
+            const stage = STAGES[currentStageIndex];
+            document.getElementById('hud-team-name').textContent = teamName;
+            document.getElementById('wave-count').textContent = waveMembers.length;
+            document.getElementById('crystal-count').textContent = `${crystalsCollected} / ${stage.crystalsNeeded}`;
+            document.getElementById('crystal-bar').style.width = `${Math.min(100, (crystalsCollected / stage.crystalsNeeded) * 100)}%`;
+            document.getElementById('stage-name').textContent = stage.name;
+            document.getElementById('speed-text').textContent = `${speedMultiplier.toFixed(1)}x`;
+        }
+
+        function showStageBanner(text) {
+            const banner = document.getElementById('stage-banner');
+            banner.textContent = text;
+            banner.style.opacity = '1';
+            setTimeout(() => {
+                banner.style.opacity = '0';
+            }, 2200);
+        }
+
+        function initWave(count = 3) {
+            waveMembers = [];
+            const charW = Math.round(40 * CHAR_SCALE);
+            const charH = Math.round(52 * CHAR_SCALE);
+            for (let i = 0; i < count; i++) {
+                waveMembers.push({
+                    offsetX: -i * 44,
+                    y: GROUND_Y - charH,
+                    vy: 0,
+                    width: charW,
+                    height: charH,
+                    grounded: true,
+                    jumpHoldTimer: 0,
+                    runPhase: i * 0.8
+                });
+            }
+        }
+
+        function addWaveMember(allyX, allyY) {
+            playUnsealSound();
+            spawnParticles(allyX + 30, allyY + 38, '#fbbf24', 14);
+            spawnParticles(allyX + 30, allyY + 38, '#94a3b8', 12);
+
+            if (waveMembers.length >= 10) return;
+            const leader = waveMembers[0];
+            const last = waveMembers[waveMembers.length - 1];
+            const charW = Math.round(40 * CHAR_SCALE);
+            const charH = Math.round(52 * CHAR_SCALE);
+            waveMembers.push({
+                offsetX: last ? last.offsetX - 44 : 0,
+                y: leader ? leader.y : GROUND_Y - charH,
+                vy: leader ? leader.vy : 0,
+                width: charW,
+                height: charH,
+                grounded: leader ? leader.grounded : true,
+                jumpHoldTimer: 0,
+                runPhase: Math.random() * Math.PI
+            });
+            spawnParticles(225 + (last ? last.offsetX : 0), leader.y + 35, '#38bdf8', 16);
+            updateHUD();
+        }
+
+        function spawnParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8 - 2,
+                    life: 1,
+                    color,
+                    size: Math.random() * 6 + 3.5
+                });
+            }
+        }
+
+        function spawnChunk(startX) {
+            chunksSpawned++;
+            const stage = STAGES[currentStageIndex];
+            const segWidth = currentStageIndex === 0
+                ? 620
+                : Math.max(460, 580 - currentStageIndex * 28);
+            const gapWidth = currentStageIndex === 0
+                ? 105
+                : Math.min(190, 120 + currentStageIndex * 18 + (speedMultiplier - 1) * 35);
+
+            platforms.push({
+                x: startX,
+                y: GROUND_Y,
+                width: segWidth,
+                height: VIEW_H - GROUND_Y,
+                isFloating: false
+            });
+
+            const hasFloating = Math.random() < (currentStageIndex === 0 ? 0.5 : 0.68);
+            let floatPlatform = null;
+            if (hasFloating) {
+                const floatWidth = currentStageIndex === 0
+                    ? 210
+                    : Math.max(145, 195 - currentStageIndex * 14);
+                const floatY = GROUND_Y - (135 + Math.random() * 45);
+                floatPlatform = {
+                    x: startX + segWidth * 0.34,
+                    y: floatY,
+                    width: floatWidth,
+                    height: 24,
+                    isFloating: true
+                };
+                platforms.push(floatPlatform);
+            }
+
+            const crystalCount = 3;
+            for (let i = 0; i < crystalCount; i++) {
+                const cx = floatPlatform
+                    ? floatPlatform.x + 30 + i * ((floatPlatform.width - 60) / 2)
+                    : startX + 125 + i * 54;
+                const cy = floatPlatform
+                    ? floatPlatform.y - 44
+                    : GROUND_Y - 50;
+                crystals.push({
+                    x: cx,
+                    y: cy,
+                    collected: false,
+                    bobOffset: i * 0.7
+                });
+            }
+
+            // 2 đoạn đầu Màn 1 không có quái để dễ làm quen
+            const allowMonster = !(currentStageIndex === 0 && chunksSpawned <= 2);
+            if (allowMonster && Math.random() < stage.monsterChance) {
+                const monsterX = startX + segWidth * 0.65;
+                const isFlying = Math.random() < stage.flyerChance;
+                const monW = Math.round((isFlying ? 48 : 44) * CHAR_SCALE);
+                const monH = Math.round((isFlying ? 44 : 40) * CHAR_SCALE);
+                monsters.push({
+                    x: monsterX,
+                    y: isFlying ? GROUND_Y - 145 : GROUND_Y - monH,
+                    width: monW,
+                    height: monH,
+                    name: isFlying ? stage.flyerName : stage.slimeName,
+                    mainColor: isFlying ? stage.flyerColor : stage.slimeMain,
+                    coreColor: stage.slimeCore,
+                    isFlying: isFlying,
+                    hit: false,
+                    animOffset: Math.random() * 5
+                });
+
+                if (currentStageIndex >= 2 && Math.random() < 0.45) {
+                    const isFlying2 = Math.random() < stage.flyerChance;
+                    const monW2 = Math.round((isFlying2 ? 48 : 44) * CHAR_SCALE);
+                    const monH2 = Math.round((isFlying2 ? 44 : 40) * CHAR_SCALE);
+                    monsters.push({
+                        x: startX + segWidth * 0.86,
+                        y: isFlying2 ? GROUND_Y - 155 : GROUND_Y - monH2,
+                        width: monW2,
+                        height: monH2,
+                        name: isFlying2 ? stage.flyerName : stage.slimeName,
+                        mainColor: isFlying2 ? stage.flyerColor : stage.slimeMain,
+                        coreColor: stage.slimeCore,
+                        isFlying: isFlying2,
+                        hit: false,
+                        animOffset: Math.random() * 5
+                    });
+                }
+            }
+
+            const allyChance = currentStageIndex === 0 ? 0.55 : 0.4;
+            if (Math.random() < allyChance && waveMembers.length < 9) {
+                const charW = Math.round(40 * CHAR_SCALE);
+                const charH = Math.round(52 * CHAR_SCALE);
+                petrifiedAllies.push({
+                    x: startX + segWidth - 95,
+                    y: GROUND_Y - charH,
+                    width: charW,
+                    height: charH,
+                    rescued: false
+                });
+            }
+
+            return startX + segWidth + gapWidth;
+        }
+
+        function resetGame(showBannerFlag = true) {
+            currentStageIndex = 0;
+            crystalsCollected = 0;
+            speedMultiplier = 1.0;
+            frameCount = 0;
+            chunksSpawned = 0;
+            shakeTimer = 0;
+            platforms = [];
+            crystals = [];
+            monsters = [];
+            petrifiedAllies = [];
+            particles = [];
+            lavaEmbers = [];
+
+            initWave(3);
+
+            platforms.push({
+                x: 0,
+                y: GROUND_Y,
+                width: 780,
+                height: VIEW_H - GROUND_Y,
+                isFloating: false
+            });
+
+            let nextX = 885;
+            for (let i = 0; i < 6; i++) {
+                nextX = spawnChunk(nextX);
+            }
+
+            updateHUD();
+            if (showBannerFlag) {
+                showStageBanner(STAGES[0].name);
+            }
+        }
+
+        function startJump() {
+            if (gameState !== 'PLAYING') return;
+            isHoldingJump = true;
+            let anyJumped = false;
+            waveMembers.forEach((member, idx) => {
+                if (member.grounded) anyJumped = true;
+                setTimeout(() => {
+                    if (member.grounded && gameState === 'PLAYING') {
+                        member.vy = -14.8;
+                        member.grounded = false;
+                        member.jumpHoldTimer = 15;
+                    }
+                }, idx * 45);
+            });
+            if (anyJumped) {
+                playJumpSound();
+            }
+        }
+
+        function endJump() {
+            isHoldingJump = false;
+            waveMembers.forEach(member => {
+                member.jumpHoldTimer = 0;
+            });
+        }
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') startJump();
+        });
+        window.addEventListener('mouseup', endJump);
+        window.addEventListener('touchstart', (e) => {
+            if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') startJump();
+        }, { passive: true });
+        window.addEventListener('touchend', endJump);
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+                if (e.code === 'Enter') {
+                    document.getElementById('start-btn').click();
+                }
+                return;
+            }
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                if (!e.repeat) startJump();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                endJump();
+            }
+        });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            initAudio();
+            const inputVal = document.getElementById('team-name-input').value.trim();
+            teamName = inputVal !== '' ? inputVal : 'Nhà Thám Hiểm';
+            document.getElementById('overlay').classList.add('hidden');
+            resetGame(true);
+            gameState = 'PLAYING';
+            playStageUpSound();
+        });
+
+        function triggerEndScreen(isVictory) {
+            gameState = isVictory ? 'VICTORY' : 'GAMEOVER';
+            const overlay = document.getElementById('overlay');
+            const title = document.getElementById('overlay-title');
+            const desc = document.getElementById('overlay-desc');
+            const btn = document.getElementById('start-btn');
+
+            overlay.classList.remove('hidden');
+            if (isVictory) {
+                playVictorySound();
+                title.textContent = "CHIẾN THẮNG VINH QUANG!";
+                desc.innerHTML = `Đội <b>${teamName}</b> (còn <b>${waveMembers.length} thành viên</b>) đã chinh phục thành công cả 4 vùng đất!`;
+                btn.textContent = "CHƠI LẠI TỪ ĐẦU";
+            } else {
+                playGameOverSound();
+                title.textContent = "KẾT THÚC HÀNH TRÌNH";
+                desc.innerHTML = `Đội <b>${teamName}</b> đã dừng chân tại <b>${STAGES[currentStageIndex].name}</b> với <b>${crystalsCollected}</b> pha lê. Hãy thử lại nhé!`;
+                btn.textContent = "THỬ LẠI NGAY";
+            }
+        }
+
+        function update() {
+            if (gameState !== 'PLAYING') return;
+            frameCount++;
+            if (shakeTimer > 0) shakeTimer--;
+
+            const stage = STAGES[currentStageIndex];
+            speedMultiplier = currentStageIndex === 0
+                ? Math.min(1.15, 1.0 + crystalsCollected * 0.01)
+                : Math.min(1.65, 1.0 + (crystalsCollected * 0.015) + (currentStageIndex * 0.1));
+            const currentSpeed = stage.baseSpeed * speedMultiplier;
+
+            platforms.forEach(p => {
+                p.x -= currentSpeed;
+            });
+
+            if (platforms.length > 0 && platforms[0].x + platforms[0].width < -220) {
+                platforms.shift();
+            }
+            const rightmostPlatform = platforms[platforms.length - 1];
+            if (rightmostPlatform && rightmostPlatform.x + rightmostPlatform.width < VIEW_W + 350) {
+                const gapWidth = currentStageIndex === 0
+                    ? 105
+                    : Math.min(190, 120 + currentStageIndex * 18 + (speedMultiplier - 1) * 35);
+                spawnChunk(rightmostPlatform.x + rightmostPlatform.width + gapWidth);
+            }
+
+            if (currentStageIndex === 3 && frameCount % 3 === 0) {
+                const activePlat = platforms[Math.floor(Math.random() * platforms.length)];
+                if (activePlat) {
+                    const ex = activePlat.x + Math.random() * activePlat.width;
+                    if (ex >= 0 && ex <= VIEW_W) {
+                        lavaEmbers.push({
+                            x: ex,
+                            y: activePlat.y,
+                            vx: (Math.random() - 0.5) * 1.8 - currentSpeed * 0.25,
+                            vy: -(Math.random() * 2.5 + 1.2),
+                            life: 1,
+                            size: Math.random() * 4 + 2.5
+                        });
+                    }
+                }
+            }
+            lavaEmbers.forEach(em => {
+                em.x += em.vx;
+                em.y += em.vy;
+                em.life -= 0.025;
+            });
+            lavaEmbers = lavaEmbers.filter(em => em.life > 0);
+
+            const leaderX = 225;
+            crystals.forEach(c => {
+                c.x -= currentSpeed;
+                if (!c.collected) {
+                    waveMembers.forEach(m => {
+                        const mx = leaderX + m.offsetX;
+                        if (Math.abs(mx + m.width / 2 - c.x) < 46 && Math.abs(m.y + m.height / 2 - c.y) < 54) {
+                            c.collected = true;
+                            crystalsCollected++;
+                            playCrystalSound();
+                            spawnParticles(c.x, c.y, '#38bdf8', 14);
+                            updateHUD();
+
+                            if (crystalsCollected >= stage.crystalsNeeded) {
+                                if (currentStageIndex < STAGES.length - 1) {
+                                    currentStageIndex++;
+                                    crystalsCollected = 0;
+                                    playStageUpSound();
+                                    showStageBanner(STAGES[currentStageIndex].name);
+                                    updateHUD();
+                                } else {
+                                    triggerEndScreen(true);
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+            crystals = crystals.filter(c => !c.collected && c.x > -60);
+
+            // Va chạm giải phong ấn đồng đội hóa đá
+            petrifiedAllies.forEach(ally => {
+                ally.x -= currentSpeed;
+                if (!ally.rescued) {
+                    waveMembers.forEach(m => {
+                        const mx = leaderX + m.offsetX;
+                        if (
+                            !ally.rescued &&
+                            mx < ally.x + ally.width &&
+                            mx + m.width > ally.x &&
+                            m.y < ally.y + ally.height &&
+                            m.y + m.height > ally.y
+                        ) {
+                            ally.rescued = true;
+                            addWaveMember(ally.x, ally.y);
+                        }
+                    });
+                }
+            });
+            petrifiedAllies = petrifiedAllies.filter(a => !a.rescued && a.x > -80);
+
+            // Va chạm bị quái vật tấn công
+            monsters.forEach(mon => {
+                mon.x -= currentSpeed * (mon.isFlying ? 1.18 : 1.0);
+                if (!mon.hit) {
+                    for (let i = waveMembers.length - 1; i >= 0; i--) {
+                        const m = waveMembers[i];
+                        const mx = leaderX + m.offsetX;
+                        if (
+                            mx + 12 < mon.x + mon.width - 12 &&
+                            mx + m.width - 12 > mon.x + 12 &&
+                            m.y + 12 < mon.y + mon.height - 8 &&
+                            m.y + m.height - 6 > mon.y + 12
+                        ) {
+                            mon.hit = true;
+                            shakeTimer = 10;
+                            playMonsterHitSound();
+                            spawnParticles(mx + m.width / 2, m.y + m.height / 2, '#ef4444', 20);
+                            waveMembers.splice(i, 1);
+                            waveMembers.forEach((mem, index) => {
+                                mem.offsetX = -index * 44;
+                            });
+                            updateHUD();
+                            if (waveMembers.length === 0) {
+                                triggerEndScreen(false);
+                            }
+                            break;
+                        }
+                    }
+                }
+            });
+            monsters = monsters.filter(mon => mon.x > -110);
+
+            const gravity = 0.72;
+            for (let i = waveMembers.length - 1; i >= 0; i--) {
+                const m = waveMembers[i];
+                const mx = leaderX + m.offsetX;
+                const prevBottom = m.y + m.height;
+
+                if (isHoldingJump && m.jumpHoldTimer > 0) {
+                    m.vy -= 0.56;
+                    m.jumpHoldTimer--;
+                }
+
+                m.vy += gravity;
+                m.y += m.vy;
+                m.grounded = false;
+                m.runPhase += 0.25 * speedMultiplier;
+
+                if (m.vy >= 0) {
+                    for (const p of platforms) {
+                        if (mx + m.width - 12 > p.x && mx + 12 < p.x + p.width) {
+                            if (prevBottom <= p.y + 16 && m.y + m.height >= p.y) {
+                                m.y = p.y - m.height;
+                                m.vy = 0;
+                                m.grounded = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (m.y > VIEW_H + 60) {
+                    playFallSound();
+                    waveMembers.splice(i, 1);
+                    waveMembers.forEach((mem, index) => {
+                        mem.offsetX = -index * 44;
+                    });
+                    updateHUD();
+                    if (waveMembers.length === 0) {
+                        triggerEndScreen(false);
+                    }
+                }
+            }
+
+            particles.forEach(pt => {
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= 0.035;
+            });
+            particles = particles.filter(pt => pt.life > 0);
+            updateHUD();
+        }
+
+        function drawStaticBackground() {
+            const stage = STAGES[currentStageIndex];
+            const img = bgImages[currentStageIndex];
+
+            if (img && img.complete && img.naturalWidth > 0) {
+                ctx.drawImage(img, 0, 0, VIEW_W, VIEW_H);
+            } else {
+                const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+                grad.addColorStop(0, stage.skyTop);
+                grad.addColorStop(1, stage.skyBottom);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+                ctx.beginPath();
+                ctx.moveTo(0, GROUND_Y);
+                ctx.lineTo(VIEW_W * 0.2, VIEW_H * 0.48);
+                ctx.lineTo(VIEW_W * 0.45, VIEW_H * 0.72);
+                ctx.lineTo(VIEW_W * 0.72, VIEW_H * 0.44);
+                ctx.lineTo(VIEW_W, VIEW_H * 0.68);
+                ctx.lineTo(VIEW_W, GROUND_Y);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        function drawStyledPlatforms() {
+            const stage = STAGES[currentStageIndex];
+
+            platforms.forEach(p => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(p.x, p.y, p.width, p.height, p.isFloating ? 12 : [10, 10, 0, 0]);
+                ctx.clip();
+
+                ctx.fillStyle = stage.groundBody;
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+
+                if (currentStageIndex === 1) {
+                    ctx.fillStyle = stage.groundDark;
+                    for (let gx = p.x + 22; gx < p.x + p.width; gx += 72) {
+                        ctx.beginPath();
+                        ctx.ellipse(gx, p.y + 40, 22, 11, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = stage.groundTop;
+                    ctx.fillRect(p.x, p.y, p.width, 16);
+                    ctx.fillStyle = stage.groundAccent;
+                    for (let mx = p.x + 12; mx < p.x + p.width - 12; mx += 40) {
+                        ctx.beginPath();
+                        ctx.arc(mx, p.y + 16, 8, 0, Math.PI);
+                        ctx.fill();
+                    }
+                } else if (currentStageIndex === 2) {
+                    ctx.fillStyle = stage.groundDark;
+                    ctx.fillRect(p.x, p.y + 17, p.width, 8);
+
+                    ctx.fillStyle = stage.groundTop;
+                    ctx.fillRect(p.x, p.y, p.width, 17);
+
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    for (let wx = p.x + 24; wx < p.x + p.width - 16; wx += 52) {
+                        ctx.beginPath();
+                        ctx.arc(wx, p.y + 17, 10, 0, Math.PI);
+                        ctx.fill();
+                    }
+                } else if (currentStageIndex === 3) {
+                    ctx.fillStyle = stage.groundDark;
+                    ctx.fillRect(p.x, p.y + 16, p.width, p.height - 16);
+
+                    ctx.strokeStyle = '#f97316';
+                    ctx.lineWidth = 3.5;
+                    ctx.shadowColor = '#ea580c';
+                    ctx.shadowBlur = 8;
+                    for (let lx = p.x + 38; lx < p.x + p.width - 22; lx += 90) {
+                        ctx.beginPath();
+                        ctx.moveTo(lx, p.y + 12);
+                        ctx.lineTo(lx - 9, p.y + 36);
+                        ctx.lineTo(lx + 7, p.y + 62);
+                        ctx.lineTo(lx - 5, p.y + 92);
+                        ctx.stroke();
+
+                        ctx.strokeStyle = '#fef08a';
+                        ctx.lineWidth = 1.4;
+                        ctx.stroke();
+                        ctx.strokeStyle = '#f97316';
+                        ctx.lineWidth = 3.5;
+                    }
+                    ctx.shadowBlur = 0;
+
+                    const fireGrad = ctx.createLinearGradient(0, p.y, 0, p.y + 17);
+                    fireGrad.addColorStop(0, '#fef08a');
+                    fireGrad.addColorStop(0.5, '#f97316');
+                    fireGrad.addColorStop(1, '#dc2626');
+                    ctx.fillStyle = fireGrad;
+                    ctx.fillRect(p.x, p.y, p.width, 16);
+                } else {
+                    ctx.fillStyle = stage.groundDark;
+                    ctx.fillRect(p.x, p.y + 14, p.width, 7);
+
+                    ctx.fillStyle = stage.groundTop;
+                    ctx.fillRect(p.x, p.y, p.width, 15);
+                }
+
+                ctx.restore();
+
+                if (currentStageIndex === 3) {
+                    for (let fx = p.x + 20; fx < p.x + p.width - 20; fx += 48) {
+                        const flicker = Math.sin(frameCount * 0.25 + fx * 0.1) * 5;
+                        const flameH = 13 + flicker;
+
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
+                        ctx.beginPath();
+                        ctx.moveTo(fx - 8, p.y + 2);
+                        ctx.quadraticCurveTo(fx - 4, p.y - flameH, fx, p.y - flameH - 4);
+                        ctx.quadraticCurveTo(fx + 4, p.y - flameH, fx + 8, p.y + 2);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = '#fef08a';
+                        ctx.beginPath();
+                        ctx.moveTo(fx - 4, p.y + 2);
+                        ctx.quadraticCurveTo(fx, p.y - flameH * 0.65, fx + 4, p.y + 2);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            });
+        }
+
+        function drawAnimeChibi(x, y, w, h, phase, isPetrified = false) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(CHAR_SCALE, CHAR_SCALE);
+
+            const baseW = 40;
+            const baseH = 52;
+            const bob = isPetrified ? 0 : Math.abs(Math.sin(phase)) * 3.5;
+            const cx = baseW / 2;
+            const drawY = -bob;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx, baseH, 16, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const capeWave = isPetrified ? 0 : Math.sin(phase * 1.4) * 5;
+            ctx.fillStyle = isPetrified ? '#64748b' : '#2563eb';
+            ctx.strokeStyle = isPetrified ? '#334155' : '#1e3a8a';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, drawY + 28);
+            ctx.quadraticCurveTo(cx - 22, drawY + 36 + capeWave, cx - 25, drawY + 47 - capeWave);
+            ctx.quadraticCurveTo(cx - 12, drawY + 49, cx + 2, drawY + 44);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Quần màu đen
+            const legSwing = isPetrified ? 0 : Math.sin(phase) * 6;
+            ctx.fillStyle = isPetrified ? '#475569' : '#050505';
+            ctx.beginPath();
+            ctx.roundRect(cx - 8, drawY + 39, 16, 6, 2.5);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.roundRect(cx - 7 - legSwing, drawY + 42, 6, 9, 3);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.roundRect(cx + 1 + legSwing, drawY + 42, 6, 9, 3);
+            ctx.fill();
+
+            ctx.fillStyle = isPetrified ? '#94a3b8' : '#facc15';
+            ctx.strokeStyle = isPetrified ? '#334155' : '#854d0e';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(cx - 9, drawY + 27, 18, 15, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = isPetrified ? '#475569' : '#78350f';
+            ctx.fillRect(cx - 8.5, drawY + 37, 17, 3);
+
+            ctx.fillStyle = isPetrified ? '#64748b' : '#3b82f6';
+            ctx.beginPath();
+            ctx.roundRect(cx - 10, drawY + 25, 20, 5.5, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Tay & cây đũa phép
+            const armSwing = isPetrified ? 0 : -Math.sin(phase) * 5;
+            const handX = cx + 10;
+            const handY = drawY + 34 + armSwing * 0.4;
+
+            ctx.save();
+            ctx.translate(handX, handY);
+            const wandTilt = isPetrified ? 0 : Math.sin(phase * 1.2) * 0.14;
+            ctx.rotate(wandTilt);
+
+            ctx.strokeStyle = isPetrified ? '#475569' : '#78350f';
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-2, 4);
+            ctx.lineTo(12, -13);
+            ctx.stroke();
+
+            ctx.strokeStyle = isPetrified ? '#94a3b8' : '#fbbf24';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(8, -8);
+            ctx.lineTo(10, -10.5);
+            ctx.stroke();
+
+            if (!isPetrified) {
+                const pulse = 5.5 + Math.sin(frameCount * 0.2 + phase) * 1.5;
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+                ctx.beginPath();
+                ctx.arc(13, -14.5, pulse, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = isPetrified ? '#94a3b8' : '#38bdf8';
+            ctx.strokeStyle = isPetrified ? '#334155' : '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(13, -18.5);
+            ctx.lineTo(14.3, -15.8);
+            ctx.lineTo(17, -14.5);
+            ctx.lineTo(14.3, -13.2);
+            ctx.lineTo(13, -10.5);
+            ctx.lineTo(11.7, -13.2);
+            ctx.lineTo(9, -14.5);
+            ctx.lineTo(11.7, -15.8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.fillStyle = isPetrified ? '#cbd5e1' : '#fde68a';
+            ctx.strokeStyle = isPetrified ? '#475569' : '#9a3412';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(handX, handY, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = isPetrified ? '#cbd5e1' : '#ffedd5';
+            ctx.strokeStyle = isPetrified ? '#475569' : '#9a3412';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(cx, drawY + 15, 14.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isPetrified) {
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx - 1, drawY + 16);
+                ctx.lineTo(cx + 4, drawY + 16);
+                ctx.moveTo(cx + 7, drawY + 16);
+                ctx.lineTo(cx + 12, drawY + 16);
+                ctx.stroke();
+            } else {
+                const eyePositions = [cx + 2, cx + 10];
+                eyePositions.forEach(ex => {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.ellipse(ex, drawY + 16.5, 2.7, 3.8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#0284c7';
+                    ctx.beginPath();
+                    ctx.arc(ex, drawY + 18, 1.8, 0, Math.PI);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(ex - 0.8, drawY + 15, 1.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(cx - 1.5, drawY + 20.5, 2.5, 1.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(cx + 12.5, drawY + 20.5, 2.5, 1.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#9a3412';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(cx + 6, drawY + 21, 2, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = isPetrified ? '#64748b' : '#451a03';
+            ctx.strokeStyle = isPetrified ? '#334155' : '#270e02';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(cx, drawY + 13.5, 15.2, Math.PI * 0.88, Math.PI * 2.08);
+            ctx.lineTo(cx + 13, drawY + 14);
+            ctx.lineTo(cx + 9, drawY + 10);
+            ctx.lineTo(cx + 6, drawY + 14.5);
+            ctx.lineTo(cx + 2, drawY + 9.5);
+            ctx.lineTo(cx - 2, drawY + 14.5);
+            ctx.lineTo(cx - 7, drawY + 10);
+            ctx.lineTo(cx - 11, drawY + 17);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(cx - 2, drawY - 1);
+            ctx.quadraticCurveTo(cx - 8, drawY - 8, cx + 3, drawY - 6);
+            ctx.quadraticCurveTo(cx - 1, drawY - 4, cx + 1, drawY - 1);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isPetrified) {
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(cx - 8, drawY + 8);
+                ctx.lineTo(cx - 4, drawY + 12);
+                ctx.lineTo(cx - 6, drawY + 16);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawSlime(mon) {
+            ctx.save();
+            const squish = Math.sin(frameCount * 0.14 + mon.animOffset);
+            const scaleX = (1 + squish * 0.1) * CHAR_SCALE;
+            const scaleY = (1 - squish * 0.1) * CHAR_SCALE;
+            const cx = mon.x + mon.width / 2;
+            const bottomY = mon.y + mon.height;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx, bottomY, 20 * scaleX, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(cx, bottomY);
+            ctx.scale(scaleX, scaleY);
+
+            ctx.fillStyle = mon.mainColor;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-21, 0);
+            ctx.bezierCurveTo(-23, -18, -12, -36, 0, -38);
+            ctx.bezierCurveTo(12, -36, 23, -18, 21, 0);
+            ctx.quadraticCurveTo(0, 3, -21, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = mon.coreColor;
+            ctx.globalAlpha = 0.55;
+            ctx.beginPath();
+            ctx.ellipse(0, -14, 11, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1.0;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.beginPath();
+            ctx.ellipse(-8, -24, 4.5, 2.5, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-7, -15, 3, 0, Math.PI * 2);
+            ctx.arc(5, -15, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-11, -20);
+            ctx.lineTo(-4, -17);
+            ctx.moveTo(9, -20);
+            ctx.lineTo(2, -17);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(-1, -10, 4, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(mon.name, cx, mon.y - 12);
+        }
+
+        function drawWingedDemon(mon) {
+            ctx.save();
+            const hoverY = mon.y + Math.sin(frameCount * 0.1 + mon.animOffset) * 9;
+            const wingAngle = Math.sin(frameCount * 0.32 + mon.animOffset) * 0.65;
+            const cx = mon.x + mon.width / 2;
+            const cy = hoverY + mon.height / 2;
+
+            ctx.translate(cx, cy);
+            ctx.scale(CHAR_SCALE, CHAR_SCALE);
+
+            ctx.save();
+            ctx.translate(4, -4);
+            ctx.rotate(-wingAngle * 0.8);
+            ctx.fillStyle = '#311042';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(18, -22, 30, -10);
+            ctx.quadraticCurveTo(22, -2, 24, 6);
+            ctx.quadraticCurveTo(14, 2, 10, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(12, 8);
+            ctx.quadraticCurveTo(26, 12, 28, 2);
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(28, 2);
+            ctx.lineTo(24, -3);
+            ctx.lineTo(33, -2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = mon.mainColor;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.moveTo(-10, -11);
+            ctx.quadraticCurveTo(-17, -22, -8, -24);
+            ctx.quadraticCurveTo(-9, -16, -5, -14);
+            ctx.moveTo(6, -12);
+            ctx.quadraticCurveTo(12, -23, 17, -21);
+            ctx.quadraticCurveTo(14, -15, 10, -10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(-8, -2, 3.5, 2.5, -0.2, 0, Math.PI * 2);
+            ctx.ellipse(1, -2, 3.5, 2.5, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(-9, -2, 1.4, 0, Math.PI * 2);
+            ctx.arc(0, -2, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-8, 5);
+            ctx.lineTo(-6, 9);
+            ctx.lineTo(-4, 5);
+            ctx.lineTo(-2, 9);
+            ctx.lineTo(0, 5);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(2, -2);
+            ctx.rotate(wingAngle);
+            ctx.fillStyle = '#9333ea';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(18, -26, 34, -12);
+            ctx.quadraticCurveTo(25, -3, 27, 7);
+            ctx.quadraticCurveTo(16, 2, 13, 10);
+            ctx.quadraticCurveTo(6, 4, 0, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(mon.name, cx, hoverY - 26);
+        }
+
+        function draw() {
+            ctx.save();
+            if (shakeTimer > 0) {
+                ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
+            }
+
+            ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+
+            drawStaticBackground();
+            drawStyledPlatforms();
+
+            lavaEmbers.forEach(em => {
+                ctx.save();
+                ctx.globalAlpha = em.life;
+                ctx.fillStyle = em.life > 0.5 ? '#fef08a' : '#f97316';
+                ctx.beginPath();
+                ctx.arc(em.x, em.y, em.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            crystals.forEach(c => {
+                const floatY = c.y + Math.sin(frameCount * 0.08 + c.bobOffset) * 6;
+                ctx.save();
+                ctx.translate(c.x, floatY);
+                ctx.scale(1.35, 1.35);
+
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 16, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, -13);
+                ctx.lineTo(9, 0);
+                ctx.lineTo(0, 13);
+                ctx.lineTo(-9, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            petrifiedAllies.forEach(ally => {
+                drawAnimeChibi(ally.x, ally.y, ally.width, ally.height, 0, true);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Hóa đá', ally.x + ally.width / 2, ally.y - 14);
+            });
+
+            monsters.forEach(mon => {
+                if (mon.hit) return;
+                if (mon.isFlying) {
+                    drawWingedDemon(mon);
+                } else {
+                    drawSlime(mon);
+                }
+            });
+
+            const leaderX = 225;
+            waveMembers.forEach(m => {
+                drawAnimeChibi(leaderX + m.offsetX, m.y, m.width, m.height, m.runPhase, false);
+            });
+
+            particles.forEach(pt => {
+                ctx.globalAlpha = pt.life;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        resetGame(false);
+        gameState = 'START';
+        gameLoop();
+    </script>
+</body>
+</html>
