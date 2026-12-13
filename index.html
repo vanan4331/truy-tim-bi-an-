@@ -362,13 +362,13 @@
                 <div class="badge">🚩 Đội: <span id="hud-team-name" class="highlight-green">Nhà Thám Hiểm</span></div>
                 <div class="badge">👥 Đoàn: <span id="wave-count" class="highlight-blue">3</span></div>
                 <div class="badge">
-                    💎 Pha lê: <span id="crystal-count" class="highlight-blue">0 / 10</span>
+                    💎 Pha lê: <span id="crystal-count" class="highlight-blue">0 / 100</span>
                     <div class="progress-wrap"><div id="crystal-bar"></div></div>
                 </div>
             </div>
             <div class="hud-group">
                 <div class="badge">🗺️ <span id="stage-name" class="highlight-gold">Màn 1: Màn Đất</span></div>
-                <div class="badge">⚡ Tốc độ: <span id="speed-text" class="highlight-orange">1.0x</span></div>
+                <div class="badge">⚡ Tốc độ: <span id="speed-text" class="highlight-orange">1.00x</span></div>
                 <button type="button" class="badge action-btn" id="fullscreen-toggle" title="Toàn màn hình">⛶</button>
                 <button type="button" class="badge action-btn" id="rotate-toggle" title="Xoay ngang màn hình">📱</button>
                 <button type="button" class="badge action-btn" id="sound-toggle" title="Bật / Tắt âm thanh">🔊</button>
@@ -402,6 +402,9 @@
         <canvas id="gameCanvas" width="960" height="540"></canvas>
     </div>
 
+    <!-- Nhạc nền từ tệp bgm.mp3 trong cùng thư mục với index.html -->
+    <audio id="bg-music" src="bgm.mp4" loop preload="auto"></audio>
+
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -409,8 +412,9 @@
         const overlay = document.getElementById('overlay');
         const teamInput = document.getElementById('team-name-input');
         const landscapeKb = document.getElementById('landscape-keyboard');
+        const bgMusic = document.getElementById('bg-music');
+        bgMusic.volume = 0.42;
 
-        // Kiểm tra xem màn hình đang bị khóa dọc trên điện thoại hay không
         function isMobilePortraitRotated() {
             return (window.innerWidth <= 920 && window.innerHeight > window.innerWidth) || wrapper.classList.contains('force-rotate');
         }
@@ -426,7 +430,6 @@
         window.addEventListener('resize', syncInputMode);
         syncInputMode();
 
-        // Nút Toàn màn hình
         document.getElementById('fullscreen-toggle').addEventListener('click', async (e) => {
             e.stopPropagation();
             try {
@@ -438,7 +441,6 @@
             } catch (err) {}
         });
 
-        // Nút Xoay ngang thủ công
         document.getElementById('rotate-toggle').addEventListener('click', async (e) => {
             e.stopPropagation();
             wrapper.classList.toggle('force-rotate');
@@ -454,7 +456,7 @@
         });
 
         // ============================================================
-        // BÀN PHÍM ẢO NẰM NGANG (Tự hiện khi gõ trên điện thoại dọc)
+        // BÀN PHÍM ẢO NẰM NGANG
         // ============================================================
         let kbShift = true;
         const KB_ROWS = [
@@ -525,7 +527,6 @@
             if (teamInput.value.length < 22) {
                 const charToAdd = k === ' ' ? ' ' : (kbShift ? k.toUpperCase() : k.toLowerCase());
                 teamInput.value += charToAdd;
-                // Tự động chuyển sang chữ thường sau ký tự đầu tiên hoặc sau dấu cách
                 if (k !== ' ' && kbShift) {
                     kbShift = false;
                     renderLandscapeKeyboard();
@@ -565,7 +566,7 @@
         });
 
         // ============================================================
-        // HỆ THỐNG ÂM THANH (Web Audio API)
+        // HỆ THỐNG ÂM THANH & NHẠC NỀN
         // ============================================================
         let audioCtx = null;
         let isMuted = false;
@@ -580,13 +581,18 @@
             if (audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume();
             }
+            if (!isMuted && bgMusic && bgMusic.paused) {
+                bgMusic.play().catch(() => {});
+            }
         }
 
         document.getElementById('sound-toggle').addEventListener('click', (e) => {
             e.stopPropagation();
             isMuted = !isMuted;
             document.getElementById('sound-toggle').textContent = isMuted ? '🔇' : '🔊';
-            if (!isMuted) {
+            if (isMuted) {
+                if (bgMusic) bgMusic.pause();
+            } else {
                 initAudio();
                 playTone(580, 'sine', 0.08, 0.1);
             }
@@ -700,18 +706,19 @@
         }
 
         // ============================================================
-        // CẤU HÌNH THẾ GIỚI & VẬT LÝ NHẢY ĐỒNG BỘ THEO ĐIỂM RỜI ĐẤT
+        // CẤU HÌNH THẾ GIỚI, ĐỊA HÌNH, TỐC ĐỘ & MẬT ĐỘ QUÁI
         // ============================================================
         const VIEW_W = 960;
         const VIEW_H = 540;
         const GROUND_Y = 452;
         const CHAR_SCALE = 1.55;
         const LEADER_X = 240;
-        const MEMBER_SPACING = 40;
+        const MEMBER_SPACING = 38;
+        const BASE_RUN_SPEED = 5.0;
 
         const STAGES = [
             {
-                name: "Level 1: Màn Đất",
+                name: "Màn 1: Miền Đất Khởi Nguyên",
                 bgSrc: "bg1.png",
                 skyTop: "#2563eb",
                 skyBottom: "#93c5fd",
@@ -723,13 +730,14 @@
                 slimeCore: "#bbf7d0",
                 flyerName: "Tiểu Yêu Dơi",
                 flyerColor: "#7e22ce",
-                crystalsNeeded: 20,
-                baseSpeed: 5.4,
-                monsterChance: 0.35,
-                flyerChance: 0.0
+                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
+                monsterChance: 0.30,
+                extraMonsterChance: 0.0,
+                flyerChance: 0.0,
+                hasElevatedGround: false
             },
             {
-                name: "Level 2: Màn Nước",
+                name: "Màn 2: Vùng đất Nước",
                 bgSrc: "bg2.png",
                 skyTop: "#0284c7",
                 skyBottom: "#bae6fd",
@@ -742,13 +750,14 @@
                 slimeCore: "#e0f2fe",
                 flyerName: "Yêu Quái Bão",
                 flyerColor: "#1d4ed8",
-                crystalsNeeded: 30,
-                baseSpeed: 6.8,
-                monsterChance: 0.75,
-                flyerChance: 0.35
+                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
+                monsterChance: 0.42,
+                extraMonsterChance: 0.0,
+                flyerChance: 0.25,
+                hasElevatedGround: true
             },
             {
-                name: "Level 3: Màn Gió",
+                name: "Màn 3: Vùng đất Gió",
                 bgSrc: "bg3.png",
                 skyTop: "#38bdf8",
                 skyBottom: "#f0f9ff",
@@ -761,13 +770,14 @@
                 slimeCore: "#ffffff",
                 flyerName: "Ác Quỷ Bão Tố",
                 flyerColor: "#0369a1",
-                crystalsNeeded: 40,
-                baseSpeed: 8.0,
-                monsterChance: 0.90,
-                flyerChance: 0.50
+                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
+                monsterChance: 0.80,      // Màn 3 quái cỡ 80%
+                extraMonsterChance: 0.30,
+                flyerChance: 0.40,
+                hasElevatedGround: true
             },
             {
-                name: "Level 4: Màn Lửa",
+                name: "Màn 4: Vùng đất Lửa",
                 bgSrc: "bg4.png",
                 skyTop: "#450a0a",
                 skyBottom: "#dc2626",
@@ -780,10 +790,11 @@
                 slimeCore: "#fef08a",
                 flyerName: "Ma Vương Cánh Đỏ",
                 flyerColor: "#581c87",
-                crystalsNeeded: 50,
-                baseSpeed: 9.2,
-                monsterChance: 1.0,
-                flyerChance: 0.60
+                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
+                monsterChance: 0.90,      // Màn 4 quái cỡ 90%
+                extraMonsterChance: 0.60, // 60% thêm quái thứ 2
+                flyerChance: 0.50,
+                hasElevatedGround: true
             }
         ];
 
@@ -797,15 +808,15 @@
         let teamName = 'Nhà Thám Hiểm';
         let currentStageIndex = 0;
         let crystalsCollected = 0;
+        let totalCrystalsAllStages = 0;
         let speedMultiplier = 1.0;
         let frameCount = 0;
         let chunksSpawned = 0;
+        let lastGroundY = GROUND_Y;
         let isHoldingJump = false;
         let shakeTimer = 0;
 
         let waveMembers = [];
-        let jumpMarkers = []; // Lưu mốc điểm nhảy chính xác của người dẫn đầu
-        let activeLeaderMarker = null;
         let platforms = [];
         let crystals = [];
         let monsters = [];
@@ -820,7 +831,7 @@
             document.getElementById('crystal-count').textContent = `${crystalsCollected} / ${stage.crystalsNeeded}`;
             document.getElementById('crystal-bar').style.width = `${Math.min(100, (crystalsCollected / stage.crystalsNeeded) * 100)}%`;
             document.getElementById('stage-name').textContent = stage.name;
-            document.getElementById('speed-text').textContent = `${speedMultiplier.toFixed(1)}x`;
+            document.getElementById('speed-text').textContent = `${speedMultiplier.toFixed(2)}x`;
         }
 
         function showStageBanner(text) {
@@ -834,8 +845,6 @@
 
         function initWave(count = 3) {
             waveMembers = [];
-            jumpMarkers = [];
-            activeLeaderMarker = null;
             const charW = Math.round(40 * CHAR_SCALE);
             const charH = Math.round(52 * CHAR_SCALE);
             for (let i = 0; i < count; i++) {
@@ -846,9 +855,11 @@
                     width: charW,
                     height: charH,
                     grounded: true,
+                    coyoteTimer: 6,
+                    jumpBuffer: 0,
+                    jumpDelay: 0,
                     jumpHoldTimer: 0,
-                    runPhase: i * 0.45,
-                    lastMarkerId: -1
+                    runPhase: i * 0.45
                 });
             }
         }
@@ -870,9 +881,11 @@
                 width: charW,
                 height: charH,
                 grounded: last ? last.grounded : (leader ? leader.grounded : true),
+                coyoteTimer: last ? last.coyoteTimer : 0,
+                jumpBuffer: 0,
+                jumpDelay: last && last.jumpDelay > 0 ? last.jumpDelay + 3 : 0,
                 jumpHoldTimer: last ? last.jumpHoldTimer : 0,
-                runPhase: last ? last.runPhase + 0.45 : 0,
-                lastMarkerId: last ? last.lastMarkerId : -1
+                runPhase: last ? last.runPhase + 0.45 : 0
             });
             spawnParticles(LEADER_X + (last ? last.offsetX : 0), leader.y + 35, '#38bdf8', 16);
             updateHUD();
@@ -895,30 +908,46 @@
         function spawnChunk(startX) {
             chunksSpawned++;
             const stage = STAGES[currentStageIndex];
-            const segWidth = currentStageIndex === 0
-                ? 620
-                : Math.max(460, 580 - currentStageIndex * 28);
-            const gapWidth = currentStageIndex === 0
+
+            let targetGroundY = GROUND_Y;
+            if (stage.hasElevatedGround) {
+                if (lastGroundY < GROUND_Y - 20) {
+                    targetGroundY = Math.random() < 0.7 ? GROUND_Y : GROUND_Y - 45;
+                } else {
+                    if (Math.random() < 0.55) {
+                        targetGroundY = GROUND_Y - (65 + Math.floor(Math.random() * 40));
+                    } else {
+                        targetGroundY = GROUND_Y;
+                    }
+                }
+            }
+            lastGroundY = targetGroundY;
+
+            const segWidth = currentStageIndex <= 1
+                ? 640
+                : Math.max(540, 620 - currentStageIndex * 18);
+            const gapWidth = currentStageIndex <= 1
                 ? 105
-                : Math.min(190, 120 + currentStageIndex * 18 + (speedMultiplier - 1) * 35);
+                : 135;
 
             platforms.push({
                 x: startX,
-                y: GROUND_Y,
+                y: targetGroundY,
                 width: segWidth,
-                height: VIEW_H - GROUND_Y,
+                height: VIEW_H - targetGroundY + 30,
                 isFloating: false
             });
 
-            const hasFloating = Math.random() < (currentStageIndex === 0 ? 0.5 : 0.68);
+            const canSpawnFloating = targetGroundY >= GROUND_Y - 50;
+            const hasFloating = canSpawnFloating && Math.random() < (currentStageIndex === 0 ? 0.55 : 0.65);
             let floatPlatform = null;
             if (hasFloating) {
-                const floatWidth = currentStageIndex === 0
-                    ? 210
-                    : Math.max(145, 195 - currentStageIndex * 14);
-                const floatY = GROUND_Y - (135 + Math.random() * 45);
+                const floatWidth = currentStageIndex <= 1
+                    ? 220
+                    : 205;
+                const floatY = targetGroundY - (125 + Math.random() * 35);
                 floatPlatform = {
-                    x: startX + segWidth * 0.34,
+                    x: startX + segWidth * 0.30,
                     y: floatY,
                     width: floatWidth,
                     height: 24,
@@ -927,31 +956,33 @@
                 platforms.push(floatPlatform);
             }
 
-            const crystalCount = 3;
+            // Đặt 5 viên pha lê mỗi đoạn đường để hoàn thành 100 viên mượt mà
+            const crystalCount = 5;
             for (let i = 0; i < crystalCount; i++) {
                 const cx = floatPlatform
-                    ? floatPlatform.x + 30 + i * ((floatPlatform.width - 60) / 2)
-                    : startX + 125 + i * 54;
+                    ? floatPlatform.x + 22 + i * ((floatPlatform.width - 44) / (crystalCount - 1))
+                    : startX + 95 + i * 44;
                 const cy = floatPlatform
                     ? floatPlatform.y - 44
-                    : GROUND_Y - 50;
+                    : targetGroundY - 50;
                 crystals.push({
                     x: cx,
                     y: cy,
                     collected: false,
-                    bobOffset: i * 0.7
+                    bobOffset: i * 0.55
                 });
             }
 
+            // 2 đoạn đầu Màn 1 không sinh quái để làm quen
             const allowMonster = !(currentStageIndex === 0 && chunksSpawned <= 2);
             if (allowMonster && Math.random() < stage.monsterChance) {
-                const monsterX = startX + segWidth * 0.65;
+                const monsterX = startX + segWidth * 0.62;
                 const isFlying = Math.random() < stage.flyerChance;
                 const monW = Math.round((isFlying ? 48 : 44) * CHAR_SCALE);
                 const monH = Math.round((isFlying ? 44 : 40) * CHAR_SCALE);
                 monsters.push({
                     x: monsterX,
-                    y: isFlying ? GROUND_Y - 145 : GROUND_Y - monH,
+                    y: isFlying ? targetGroundY - 140 : targetGroundY - monH,
                     width: monW,
                     height: monH,
                     name: isFlying ? stage.flyerName : stage.slimeName,
@@ -962,13 +993,14 @@
                     animOffset: Math.random() * 5
                 });
 
-                if (currentStageIndex >= 2 && Math.random() < 0.45) {
+                // Quái thứ 2 (Màn 3: 30%, Màn 4: 60%)
+                if (stage.extraMonsterChance > 0 && Math.random() < stage.extraMonsterChance) {
                     const isFlying2 = Math.random() < stage.flyerChance;
                     const monW2 = Math.round((isFlying2 ? 48 : 44) * CHAR_SCALE);
                     const monH2 = Math.round((isFlying2 ? 44 : 40) * CHAR_SCALE);
                     monsters.push({
-                        x: startX + segWidth * 0.86,
-                        y: isFlying2 ? GROUND_Y - 155 : GROUND_Y - monH2,
+                        x: startX + segWidth * 0.88,
+                        y: isFlying2 ? targetGroundY - 148 : targetGroundY - monH2,
                         width: monW2,
                         height: monH2,
                         name: isFlying2 ? stage.flyerName : stage.slimeName,
@@ -981,13 +1013,13 @@
                 }
             }
 
-            const allyChance = currentStageIndex === 0 ? 0.55 : 0.4;
+            const allyChance = currentStageIndex === 0 ? 0.50 : 0.40;
             if (Math.random() < allyChance && waveMembers.length < 9) {
                 const charW = Math.round(40 * CHAR_SCALE);
                 const charH = Math.round(52 * CHAR_SCALE);
                 petrifiedAllies.push({
                     x: startX + segWidth - 95,
-                    y: GROUND_Y - charH,
+                    y: targetGroundY - charH,
                     width: charW,
                     height: charH,
                     rescued: false
@@ -1000,9 +1032,11 @@
         function resetGame(showBannerFlag = true) {
             currentStageIndex = 0;
             crystalsCollected = 0;
+            totalCrystalsAllStages = 0;
             speedMultiplier = 1.0;
             frameCount = 0;
             chunksSpawned = 0;
+            lastGroundY = GROUND_Y;
             shakeTimer = 0;
             platforms = [];
             crystals = [];
@@ -1017,7 +1051,7 @@
                 x: 0,
                 y: GROUND_Y,
                 width: 780,
-                height: VIEW_H - GROUND_Y,
+                height: VIEW_H - GROUND_Y + 30,
                 isFloating: false
             });
 
@@ -1032,37 +1066,45 @@
             }
         }
 
-        // Nhảy đồng bộ theo vị trí mặt đất: người đầu nhảy ở đâu, người sau tới đúng điểm đó nhảy y hệt
-        let markerCounter = 0;
+        function performMemberJump(m) {
+            m.vy = -14.8;
+            m.grounded = false;
+            m.coyoteTimer = 0;
+            m.jumpBuffer = 0;
+            m.jumpDelay = 0;
+            m.jumpHoldTimer = 15;
+        }
+
         function startJump() {
             if (gameState !== 'PLAYING' || waveMembers.length === 0) return;
             isHoldingJump = true;
 
-            const leader = waveMembers[0];
-            if (leader.grounded) {
-                leader.vy = -14.8;
-                leader.grounded = false;
-                leader.jumpHoldTimer = 15;
-                playJumpSound();
+            let anyJumpedNow = false;
+            waveMembers.forEach((m, idx) => {
+                const stagger = idx * 3;
+                if (stagger === 0) {
+                    if (m.grounded || m.coyoteTimer > 0) {
+                        performMemberJump(m);
+                        anyJumpedNow = true;
+                    } else {
+                        m.jumpBuffer = 8;
+                    }
+                } else {
+                    m.jumpDelay = stagger;
+                    m.jumpBuffer = 8 + stagger;
+                }
+            });
 
-                // Lưu điểm nhảy tại tọa độ hiện tại của người dẫn đầu
-                const marker = {
-                    id: ++markerCounter,
-                    x: LEADER_X + leader.offsetX,
-                    holdFrames: 0
-                };
-                leader.lastMarkerId = marker.id;
-                activeLeaderMarker = marker;
-                jumpMarkers.push(marker);
+            if (anyJumpedNow) {
+                playJumpSound();
             }
         }
 
         function endJump() {
             isHoldingJump = false;
-            activeLeaderMarker = null;
-            if (waveMembers.length > 0) {
-                waveMembers[0].jumpHoldTimer = 0;
-            }
+            waveMembers.forEach(m => {
+                m.jumpHoldTimer = 0;
+            });
         }
 
         window.addEventListener('mousedown', (e) => {
@@ -1102,6 +1144,10 @@
             resetGame(true);
             gameState = 'PLAYING';
             playStageUpSound();
+            if (!isMuted && bgMusic) {
+                bgMusic.currentTime = 0;
+                bgMusic.play().catch(() => {});
+            }
         });
 
         function triggerEndScreen(isVictory) {
@@ -1115,12 +1161,12 @@
             if (isVictory) {
                 playVictorySound();
                 title.textContent = "CHIẾN THẮNG VINH QUANG!";
-                desc.innerHTML = `Đội <b>${teamName}</b> (còn <b>${waveMembers.length} thành viên</b>) đã chinh phục thành công cả 4 vùng đất!`;
+                desc.innerHTML = `Đội <b>${teamName}</b> (còn <b>${waveMembers.length} thành viên</b>) đã chinh phục thành công cả 4 vùng đất với tổng <b>${totalCrystalsAllStages}</b> pha lê!`;
                 btn.textContent = "CHƠI LẠI TỪ ĐẦU";
             } else {
                 playGameOverSound();
                 title.textContent = "KẾT THÚC HÀNH TRÌNH";
-                desc.innerHTML = `Đội <b>${teamName}</b> đã dừng chân tại <b>${STAGES[currentStageIndex].name}</b> với <b>${crystalsCollected}</b> pha lê. Hãy thử lại nhé!`;
+                desc.innerHTML = `Đội <b>${teamName}</b> đã dừng chân tại <b>${STAGES[currentStageIndex].name}</b> với <b>${crystalsCollected}/100</b> pha lê. Hãy thử lại nhé!`;
                 btn.textContent = "THỬ LẠI NGAY";
             }
         }
@@ -1137,10 +1183,20 @@
             if (shakeTimer > 0) shakeTimer--;
 
             const stage = STAGES[currentStageIndex];
-            speedMultiplier = currentStageIndex === 0
-                ? Math.min(1.15, 1.0 + crystalsCollected * 0.01)
-                : Math.min(1.65, 1.0 + (crystalsCollected * 0.015) + (currentStageIndex * 0.1));
-            const currentSpeed = stage.baseSpeed * speedMultiplier;
+
+            // Tốc độ dựa trên tỷ lệ hoàn thành 100 pha lê của từng màn:
+            // - Màn 1 (0): 1.00x -> đạt 1.50x khi hoàn thành 100/100 pha lê
+            // - Màn 2 (1): kế thừa 1.50x -> đạt 1.75x khi hoàn thành 100/100 pha lê
+            // - Màn 3 (2) & Màn 4 (3): giữ nguyên tốc độ 1.75x kế thừa từ cuối Màn 2
+            const stageProgress = Math.min(1, crystalsCollected / stage.crystalsNeeded);
+            if (currentStageIndex === 0) {
+                speedMultiplier = 1.0 + stageProgress * 0.50;
+            } else if (currentStageIndex === 1) {
+                speedMultiplier = 1.50 + stageProgress * 0.25;
+            } else {
+                speedMultiplier = 1.75;
+            }
+            const currentSpeed = BASE_RUN_SPEED * speedMultiplier;
 
             platforms.forEach(p => {
                 p.x -= currentSpeed;
@@ -1151,9 +1207,7 @@
             }
             const rightmostPlatform = platforms[platforms.length - 1];
             if (rightmostPlatform && rightmostPlatform.x + rightmostPlatform.width < VIEW_W + 350) {
-                const gapWidth = currentStageIndex === 0
-                    ? 105
-                    : Math.min(190, 120 + currentStageIndex * 18 + (speedMultiplier - 1) * 35);
+                const gapWidth = currentStageIndex <= 1 ? 105 : 135;
                 spawnChunk(rightmostPlatform.x + rightmostPlatform.width + gapWidth);
             }
 
@@ -1188,6 +1242,7 @@
                         if (Math.abs(mx + m.width / 2 - c.x) < 46 && Math.abs(m.y + m.height / 2 - c.y) < 54) {
                             c.collected = true;
                             crystalsCollected++;
+                            totalCrystalsAllStages++;
                             playCrystalSound();
                             spawnParticles(c.x, c.y, '#38bdf8', 14);
                             updateHUD();
@@ -1258,62 +1313,49 @@
             });
             monsters = monsters.filter(mon => mon.x > -110);
 
-            // Di chuyển các điểm mốc nhảy cùng tốc độ mặt đất
-            if (isHoldingJump && activeLeaderMarker && waveMembers.length > 0 && waveMembers[0].jumpHoldTimer > 0) {
-                activeLeaderMarker.holdFrames++;
-            }
-            for (let j = jumpMarkers.length - 1; j >= 0; j--) {
-                jumpMarkers[j].x -= currentSpeed;
-                if (jumpMarkers[j].x < -300) {
-                    jumpMarkers.splice(j, 1);
-                }
-            }
-
-            // Cập nhật vật lý từng thành viên (đồng bộ theo điểm nhảy của người đi trước)
             const gravity = 0.72;
             for (let i = waveMembers.length - 1; i >= 0; i--) {
                 const m = waveMembers[i];
                 const mx = LEADER_X + m.offsetX;
                 const prevBottom = m.y + m.height;
 
-                // Các thành viên phía sau (i > 0) kích hoạt nhảy khi chạy tới đúng mốc của người dẫn đầu
-                if (i > 0 && m.grounded) {
-                    for (let mk of jumpMarkers) {
-                        if (mk.id > m.lastMarkerId && mx <= mk.x + 8) {
-                            m.lastMarkerId = mk.id;
-                            m.vy = -14.8;
-                            m.grounded = false;
-                            m.jumpHoldTimer = mk.holdFrames;
-                            break;
-                        }
+                if (m.jumpBuffer > 0) m.jumpBuffer--;
+
+                if (m.jumpDelay > 0) {
+                    m.jumpDelay--;
+                    if (m.jumpDelay === 0 && (m.grounded || m.coyoteTimer > 0)) {
+                        performMemberJump(m);
+                        if (i === 0) playJumpSound();
                     }
+                } else if (m.jumpBuffer > 0 && (m.grounded || m.coyoteTimer > 0)) {
+                    performMemberJump(m);
+                    if (i === 0) playJumpSound();
                 }
 
-                // Giữ độ cao nhảy (người đầu theo tay giữ, người sau theo đúng số khung hình của người đầu)
-                if (i === 0) {
-                    if (isHoldingJump && m.jumpHoldTimer > 0) {
-                        m.vy -= 0.56;
-                        m.jumpHoldTimer--;
-                    }
-                } else {
-                    if (m.jumpHoldTimer > 0) {
-                        m.vy -= 0.56;
-                        m.jumpHoldTimer--;
-                    }
+                if (isHoldingJump && m.jumpHoldTimer > 0) {
+                    m.vy -= 0.56;
+                    m.jumpHoldTimer--;
                 }
 
                 m.vy += gravity;
                 m.y += m.vy;
+
+                if (m.grounded) {
+                    m.coyoteTimer = 6;
+                } else if (m.coyoteTimer > 0) {
+                    m.coyoteTimer--;
+                }
                 m.grounded = false;
                 m.runPhase += 0.25 * speedMultiplier;
 
                 if (m.vy >= 0) {
                     for (const p of platforms) {
                         if (mx + m.width - 12 > p.x && mx + 12 < p.x + p.width) {
-                            if (prevBottom <= p.y + 16 && m.y + m.height >= p.y) {
+                            if (prevBottom <= p.y + 18 && m.y + m.height >= p.y) {
                                 m.y = p.y - m.height;
                                 m.vy = 0;
                                 m.grounded = true;
+                                m.coyoteTimer = 6;
                                 break;
                             }
                         }
