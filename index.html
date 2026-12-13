@@ -714,11 +714,11 @@
         const CHAR_SCALE = 1.55;
         const LEADER_X = 240;
         const MEMBER_SPACING = 38;
-        const BASE_RUN_SPEED = 5.0;
+        const BASE_RUN_SPEED = 4.6;
 
         const STAGES = [
             {
-                name: "Màn 1: Miền Đất Khởi Nguyên",
+                name: "Màn 1: Miền đất khởi nguyên",
                 bgSrc: "bg1.png",
                 skyTop: "#2563eb",
                 skyBottom: "#93c5fd",
@@ -730,7 +730,9 @@
                 slimeCore: "#bbf7d0",
                 flyerName: "Tiểu Yêu Dơi",
                 flyerColor: "#7e22ce",
-                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
+                crystalsNeeded: 100,
+                speedStart: 1.00,         // Màn 1 từ 1.00x -> 1.50x
+                speedEnd: 1.50,
                 monsterChance: 0.30,
                 extraMonsterChance: 0.0,
                 flyerChance: 0.0,
@@ -750,14 +752,16 @@
                 slimeCore: "#e0f2fe",
                 flyerName: "Yêu Quái Bão",
                 flyerColor: "#1d4ed8",
-                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
+                crystalsNeeded: 100,
+                speedStart: 1.50,         // Màn 2 kế thừa 1.50x -> 2.25x
+                speedEnd: 2.25,
                 monsterChance: 0.42,
                 extraMonsterChance: 0.0,
                 flyerChance: 0.25,
                 hasElevatedGround: true
             },
             {
-                name: "Màn 3: Vùng đất Gió",
+                name: "Màn 3: Vùng Đất Gió",
                 bgSrc: "bg3.png",
                 skyTop: "#38bdf8",
                 skyBottom: "#f0f9ff",
@@ -770,8 +774,10 @@
                 slimeCore: "#ffffff",
                 flyerName: "Ác Quỷ Bão Tố",
                 flyerColor: "#0369a1",
-                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
-                monsterChance: 0.80,      // Màn 3 quái cỡ 80%
+                crystalsNeeded: 100,
+                speedStart: 2.25,         // Màn 3 kế thừa 2.25x -> 3.00x
+                speedEnd: 3.00,
+                monsterChance: 0.80,      // Màn 3 tỷ lệ quái 80%
                 extraMonsterChance: 0.30,
                 flyerChance: 0.40,
                 hasElevatedGround: true
@@ -790,9 +796,11 @@
                 slimeCore: "#fef08a",
                 flyerName: "Ma Vương Cánh Đỏ",
                 flyerColor: "#581c87",
-                crystalsNeeded: 100,      // Mỗi màn 100 viên pha lê
-                monsterChance: 0.90,      // Màn 4 quái cỡ 90%
-                extraMonsterChance: 0.60, // 60% thêm quái thứ 2
+                crystalsNeeded: 100,
+                speedStart: 3.00,         // Màn 4 kế thừa 3.00x -> 3.30x
+                speedEnd: 3.30,
+                monsterChance: 0.90,      // Màn 4 tỷ lệ quái 90%
+                extraMonsterChance: 0.60, // 60% xuất hiện quái thứ 2
                 flyerChance: 0.50,
                 hasElevatedGround: true
             }
@@ -809,7 +817,7 @@
         let currentStageIndex = 0;
         let crystalsCollected = 0;
         let totalCrystalsAllStages = 0;
-        let speedMultiplier = 1.0;
+        let speedMultiplier = 1.00;
         let frameCount = 0;
         let chunksSpawned = 0;
         let lastGroundY = GROUND_Y;
@@ -923,12 +931,11 @@
             }
             lastGroundY = targetGroundY;
 
-            const segWidth = currentStageIndex <= 1
-                ? 640
-                : Math.max(540, 620 - currentStageIndex * 18);
-            const gapWidth = currentStageIndex <= 1
-                ? 105
-                : 135;
+            // Độ rộng nền và hố nhảy mở rộng theo từng màn để khớp tốc độ tăng
+            const segWidths = [620, 660, 720, 780];
+            const gapWidths = [105, 130, 165, 195];
+            const segWidth = segWidths[currentStageIndex];
+            const gapWidth = gapWidths[currentStageIndex];
 
             platforms.push({
                 x: startX,
@@ -942,9 +949,7 @@
             const hasFloating = canSpawnFloating && Math.random() < (currentStageIndex === 0 ? 0.55 : 0.65);
             let floatPlatform = null;
             if (hasFloating) {
-                const floatWidth = currentStageIndex <= 1
-                    ? 220
-                    : 205;
+                const floatWidth = currentStageIndex <= 1 ? 215 : 240;
                 const floatY = targetGroundY - (125 + Math.random() * 35);
                 floatPlatform = {
                     x: startX + segWidth * 0.30,
@@ -956,12 +961,12 @@
                 platforms.push(floatPlatform);
             }
 
-            // Đặt 5 viên pha lê mỗi đoạn đường để hoàn thành 100 viên mượt mà
-            const crystalCount = 5;
+            // Số lượng kim cương ở mỗi cụm là 3 viên
+            const crystalCount = 3;
             for (let i = 0; i < crystalCount; i++) {
                 const cx = floatPlatform
-                    ? floatPlatform.x + 22 + i * ((floatPlatform.width - 44) / (crystalCount - 1))
-                    : startX + 95 + i * 44;
+                    ? floatPlatform.x + 30 + i * ((floatPlatform.width - 60) / (crystalCount - 1))
+                    : startX + 120 + i * 54;
                 const cy = floatPlatform
                     ? floatPlatform.y - 44
                     : targetGroundY - 50;
@@ -969,14 +974,14 @@
                     x: cx,
                     y: cy,
                     collected: false,
-                    bobOffset: i * 0.55
+                    bobOffset: i * 0.7
                 });
             }
 
             // 2 đoạn đầu Màn 1 không sinh quái để làm quen
             const allowMonster = !(currentStageIndex === 0 && chunksSpawned <= 2);
             if (allowMonster && Math.random() < stage.monsterChance) {
-                const monsterX = startX + segWidth * 0.62;
+                const monsterX = startX + segWidth * 0.60;
                 const isFlying = Math.random() < stage.flyerChance;
                 const monW = Math.round((isFlying ? 48 : 44) * CHAR_SCALE);
                 const monH = Math.round((isFlying ? 44 : 40) * CHAR_SCALE);
@@ -1033,7 +1038,7 @@
             currentStageIndex = 0;
             crystalsCollected = 0;
             totalCrystalsAllStages = 0;
-            speedMultiplier = 1.0;
+            speedMultiplier = 1.00;
             frameCount = 0;
             chunksSpawned = 0;
             lastGroundY = GROUND_Y;
@@ -1184,18 +1189,13 @@
 
             const stage = STAGES[currentStageIndex];
 
-            // Tốc độ dựa trên tỷ lệ hoàn thành 100 pha lê của từng màn:
-            // - Màn 1 (0): 1.00x -> đạt 1.50x khi hoàn thành 100/100 pha lê
-            // - Màn 2 (1): kế thừa 1.50x -> đạt 1.75x khi hoàn thành 100/100 pha lê
-            // - Màn 3 (2) & Màn 4 (3): giữ nguyên tốc độ 1.75x kế thừa từ cuối Màn 2
+            // Tốc độ tăng tuyến tính theo tiến độ hoàn thành 100 pha lê của từng màn:
+            // - Màn 1: 1.00x -> 1.50x
+            // - Màn 2: 1.50x -> 2.25x
+            // - Màn 3: 2.25x -> 3.00x
+            // - Màn 4: 3.00x -> 3.30x
             const stageProgress = Math.min(1, crystalsCollected / stage.crystalsNeeded);
-            if (currentStageIndex === 0) {
-                speedMultiplier = 1.0 + stageProgress * 0.50;
-            } else if (currentStageIndex === 1) {
-                speedMultiplier = 1.50 + stageProgress * 0.25;
-            } else {
-                speedMultiplier = 1.75;
-            }
+            speedMultiplier = stage.speedStart + stageProgress * (stage.speedEnd - stage.speedStart);
             const currentSpeed = BASE_RUN_SPEED * speedMultiplier;
 
             platforms.forEach(p => {
@@ -1206,9 +1206,9 @@
                 platforms.shift();
             }
             const rightmostPlatform = platforms[platforms.length - 1];
-            if (rightmostPlatform && rightmostPlatform.x + rightmostPlatform.width < VIEW_W + 350) {
-                const gapWidth = currentStageIndex <= 1 ? 105 : 135;
-                spawnChunk(rightmostPlatform.x + rightmostPlatform.width + gapWidth);
+            if (rightmostPlatform && rightmostPlatform.x + rightmostPlatform.width < VIEW_W + 450) {
+                const gapWidths = [105, 130, 165, 195];
+                spawnChunk(rightmostPlatform.x + rightmostPlatform.width + gapWidths[currentStageIndex]);
             }
 
             if (currentStageIndex === 3 && frameCount % 3 === 0) {
@@ -1285,7 +1285,7 @@
             petrifiedAllies = petrifiedAllies.filter(a => !a.rescued && a.x > -80);
 
             monsters.forEach(mon => {
-                mon.x -= currentSpeed * (mon.isFlying ? 1.18 : 1.0);
+                mon.x -= currentSpeed * (mon.isFlying ? 1.15 : 1.0);
                 if (!mon.hit) {
                     for (let i = waveMembers.length - 1; i >= 0; i--) {
                         const m = waveMembers[i];
@@ -1346,12 +1346,12 @@
                     m.coyoteTimer--;
                 }
                 m.grounded = false;
-                m.runPhase += 0.25 * speedMultiplier;
+                m.runPhase += 0.22 * Math.min(2.4, speedMultiplier);
 
                 if (m.vy >= 0) {
                     for (const p of platforms) {
                         if (mx + m.width - 12 > p.x && mx + 12 < p.x + p.width) {
-                            if (prevBottom <= p.y + 18 && m.y + m.height >= p.y) {
+                            if (prevBottom <= p.y + 20 && m.y + m.height >= p.y) {
                                 m.y = p.y - m.height;
                                 m.vy = 0;
                                 m.grounded = true;
